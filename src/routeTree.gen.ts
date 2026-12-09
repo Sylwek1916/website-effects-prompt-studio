@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PodgladRouteImport } from './routes/podglad'
 import { Route as WynikRouteImport } from './routes/wynik'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PodgladRoute = PodgladRouteImport.update({
+  id: '/podglad',
+  path: '/podglad',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WynikRoute = WynikRouteImport.update({
@@ -25,27 +31,31 @@ const WynikRoute = WynikRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/podglad': typeof PodgladRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/podglad': typeof PodgladRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/podglad': typeof PodgladRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/wynik'
+  fullPaths: '/' | '/podglad' | '/wynik'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/wynik'
-  id: '__root__' | '/' | '/wynik'
+  to: '/' | '/podglad' | '/wynik'
+  id: '__root__' | '/' | '/podglad' | '/wynik'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PodgladRoute: typeof PodgladRoute
   WynikRoute: typeof WynikRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/podglad': {
+      id: '/podglad'
+      path: '/podglad'
+      fullPath: '/podglad'
+      preLoaderRoute: typeof PodgladRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wynik': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PodgladRoute: PodgladRoute,
   WynikRoute: WynikRoute,
 }
 export const routeTree = rootRouteImport

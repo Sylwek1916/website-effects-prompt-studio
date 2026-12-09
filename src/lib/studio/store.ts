@@ -33,6 +33,8 @@ type StudioState = {
   view: View;
   toast: string | null;
   past: Project[];
+  future: Project[];
+  favorites: string[];
   setToast: (toast: string | null) => void;
   setView: (view: View) => void;
   create: (mode: Mode, combinationId?: string) => void;
@@ -83,6 +85,10 @@ type StudioState = {
   forgetHistory: (promptHash: string) => void;
   clearHistory: () => void;
   undo: () => void;
+  redo: () => void;
+  toggleFavorite: (id: string) => void;
+  resetTemplate: () => void;
+  restoreHistory: (promptHash: string) => void;
   setFeedbackCode: (code: string) => void;
   setManualAc: (id: string, pass: boolean) => void;
   saveFeedback: (promptHash: string, results: Array<{ id: string; pass: boolean; detail: string }>) => void;
@@ -142,6 +148,7 @@ export const useStudio = create<StudioState>()(
         else lastTextAt = 0;
         set({
           past: coalesce ? get().past : [...get().past, current].slice(-15),
+          future: [],
           projects: get().projects.map((project) => (project.id === id ? next : project)),
         });
       };
@@ -152,6 +159,8 @@ export const useStudio = create<StudioState>()(
         view: "dashboard",
         toast: null,
         past: [],
+        future: [],
+        favorites: [],
         setToast: (toast) => set({ toast }),
         setView: (view) => set({ view }),
         create: (mode, combinationId) => {
@@ -542,7 +551,7 @@ export const useStudio = create<StudioState>()(
               variant: result.variant,
               generatedAt: nowIso(),
               promptText: result.prompt,
-              jsonSnapshot: "",
+              jsonSnapshot: JSON.stringify({ sections: project.sections, selections: project.selections }),
             };
             return { ...project, status: "generated", history: [entry, ...project.history].slice(0, 8) };
           }, "generated"),
@@ -553,11 +562,55 @@ export const useStudio = create<StudioState>()(
           const past = get().past;
           const prev = past[past.length - 1];
           if (!prev) return;
+          const current = get().projects.find((project) => project.id === prev.id);
           set({
             past: past.slice(0, -1),
+            future: current ? [...get().future, current].slice(-15) : get().future,
             toast: "Cofnięto ostatnią zmianę. To działa tylko w tej sesji.",
             projects: get().projects.map((project) => (project.id === prev.id ? prev : project)),
           });
+        },
+        redo: () => {
+          const future = get().future;
+          const next = future[future.length - 1];
+          if (!next) return;
+          const current = get().projects.find((project) => project.id === next.id);
+          set({
+            future: future.slice(0, -1),
+            past: current ? [...get().past, current].slice(-15) : get().past,
+            toast: "Przywrócono zmianę.",
+            projects: get().projects.map((project) => (project.id === next.id ? next : project)),
+          });
+        },
+        toggleFavorite: (id) => {
+          const favorites = get().favorites.includes(id) ? get().favorites.filter((item) => item !== id) : [...get().favorites, id];
+          set({ favorites });
+        },
+        resetTemplate: () => {
+          const current = get().projects.find((project) => project.id === get().activeId);
+          if (!current?.combinationOrigin) {
+            set({ toast: "Ten projekt nie powstał z szablonu." });
+            return;
+          }
+          const fresh = createProject("from-combination", current.combinationOrigin.id);
+          edit((project) => ({ ...project, sections: fresh.sections, selections: fresh.selections }));
+          set({ toast: "Układ wrócił do szablonu. Brief został." });
+        },
+        restoreHistory: (promptHash) => {
+          const current = get().projects.find((project) => project.id === get().activeId);
+          const entry = current?.history.find((item) => item.promptHash === promptHash);
+          if (!entry?.jsonSnapshot) {
+            set({ toast: "Ta wersja ma tylko tekst. Układu nie da się przywrócić." });
+            return;
+          }
+          try {
+            const parsed = JSON.parse(entry.jsonSnapshot) as { sections?: Project["sections"]; selections?: Project["selections"] };
+            if (!parsed.sections || !parsed.selections) throw new Error("empty");
+            edit((project) => ({ ...project, sections: parsed.sections!, selections: parsed.selections!, tier: entry.tier, variant: entry.variant }));
+            set({ toast: "Przywrócono układ z historii." });
+          } catch {
+            set({ toast: "Nie dało się odczytać tej wersji." });
+          }
         },
         setFeedbackCode: (code) => {
           const current = get().projects.find((project) => project.id === get().activeId);
@@ -599,10 +652,11 @@ export const useStudio = create<StudioState>()(
       partialize: (state) => ({
         projects: state.projects.map((project) => ({
           ...project,
-          history: project.history.slice(0, 8).map((entry) => ({ ...entry, jsonSnapshot: "" })),
+          history: project.history.slice(0, 8),
         })),
         activeId: state.activeId,
         view: state.view,
+        favorites: state.favorites,
       }),
     },
   ),

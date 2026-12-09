@@ -871,7 +871,69 @@ export const COMBINATIONS: Combination[] = [
       },
     ],
   },
+  {
+    id: "hover-cards",
+    version: "1.0.0",
+    name: "Hover Cards",
+    description: "Karty, które otwierają się po najechaniu, fokusu i kliknięciu.",
+    industry: "Oferta",
+    recommendedFor: "Trzy cechy produktu, bez wymyślonych liczb.",
+    ambition: "lean",
+    sections: [
+      {
+        type: "features",
+        group: "main",
+        status: "must-have",
+        content: "Trzy karty. Nazwa i jedno zdanie na kartę.",
+        effects: [{ effectId: "image-accordion", intensity: "standard", trigger: "hover", priority: "must", params: { panels: 3 } }],
+      },
+    ],
+  },
+  {
+    id: "scroll-reveal",
+    version: "1.0.0",
+    name: "Scroll Reveal",
+    description: "Wejście odsłania się przy scrollu. Bez przejmowania paska przewijania.",
+    industry: "Landing",
+    recommendedFor: "Jedna historia czytana w dół.",
+    ambition: "balanced",
+    sections: [
+      {
+        type: "hero",
+        group: "main",
+        status: "must-have",
+        content: "Tytuł i jedno zdanie. Reszta pojawia się niżej.",
+        effects: [{ effectId: "parallax-3d", intensity: "subtle", trigger: "scroll", priority: "must" }],
+      },
+    ],
+  },
+  {
+    id: "text-animation",
+    version: "1.0.0",
+    name: "Text Animation",
+    description: "Napis rysowany znakami. Oryginalny tekst zostaje w DOM.",
+    industry: "Plakat",
+    recommendedFor: "Krótki tytuł, nie akapit.",
+    ambition: "lean",
+    sections: [
+      {
+        type: "hero",
+        group: "main",
+        status: "must-have",
+        content: "Jedno słowo albo krótki tytuł.",
+        effects: [{ effectId: "ascii-animation", intensity: "standard", trigger: "in-view", priority: "must" }],
+      },
+    ],
+  },
 ];
+
+export const STARTERS = [
+  { id: "product-reveal", title: "Hero" },
+  { id: "hover-cards", title: "Karty hover" },
+  { id: "scroll-reveal", title: "Scroll" },
+  { id: "fluid-portrait", title: "Cząsteczki" },
+  { id: "text-animation", title: "Tekst" },
+] as const;
 
 export function getCombination(id: string): Combination | undefined {
   return COMBINATIONS.find((combo) => combo.id === id);

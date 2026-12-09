@@ -6,6 +6,7 @@ import { TIER_LABEL, VARIANT_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
 import type { Project, PromptBlockId, Tier, VariantId } from "@/lib/studio/types";
 import { BLOCK_TITLE } from "@/lib/studio/types";
+import { LivePreview } from "./live-preview";
 import { Btn, PageHead, Pill } from "./ui";
 
 async function writeClipboard(text: string) {
@@ -33,6 +34,7 @@ export function PromptView({ project }: { project: Project }) {
   const setAppendix = useStudio((state) => state.setAppendix);
   const remember = useStudio((state) => state.remember);
   const setToast = useStudio((state) => state.setToast);
+  const restoreHistory = useStudio((state) => state.restoreHistory);
   const result = useMemo(() => compose(project), [project]);
   const recommended = useMemo(() => recommendTier(project), [project]);
   const sources = useMemo(() => {
@@ -79,6 +81,7 @@ export function PromptView({ project }: { project: Project }) {
           </ul>
         </section>
       ) : null}
+      <LivePreview project={project} />
       <div className="flex gap-2 overflow-x-auto">
         {(Object.keys(VARIANT_LABEL) as VariantId[]).map((variant) => (
           <button
@@ -136,7 +139,9 @@ export function PromptView({ project }: { project: Project }) {
               </div>
               <pre className="px-4 py-3 whitespace-pre-wrap text-fg">{result.prompt}</pre>
             </div>
-            <p className="border-t border-line px-4 py-2 text-right text-xs text-faint">{lines.length} linii</p>
+            <p className="border-t border-line px-4 py-2 text-right text-xs text-faint">
+              {lines.length} linii · {result.prompt.length} znaków
+            </p>
           </section>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
             <Btn data-testid="copy-prompt" disabled={blocked} onClick={() => void copy(result.prompt, "Prompt")}>
@@ -241,7 +246,7 @@ export function PromptView({ project }: { project: Project }) {
                   Wyczyść
                 </button>
               </div>
-              <p className="mt-1 text-xs text-faint">Ostatnie 8 tekstów, bez kopii JSON. Kasowanie nie rusza bieżącego promptu.</p>
+              <p className="mt-1 text-xs text-faint">Ostatnie 8 wersji. Przywrócenie wraca do zapisanego układu, nie przepisuje briefu.</p>
               <ul className="mt-2 space-y-1">
                 {project.history.slice(0, 8).map((entry) => (
                   <li key={entry.promptHash + entry.generatedAt} className="flex items-center gap-2">
@@ -249,8 +254,8 @@ export function PromptView({ project }: { project: Project }) {
                       {entry.promptHash.slice(0, 12)} · katalog v{entry.catalogVersion} · {entry.variant}
                       {entry.promptHash === result.promptHash ? " · ten sam" : ""}
                     </button>
-                    <button className="min-h-11 px-2 text-xs text-faint" onClick={() => forgetHistory(entry.promptHash)}>
-                      Usuń
+                    <button className="min-h-11 px-2 text-xs text-accent" onClick={() => restoreHistory(entry.promptHash)}>
+                      Przywróć
                     </button>
                   </li>
                 ))}

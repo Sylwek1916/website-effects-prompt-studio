@@ -1,7 +1,8 @@
 import { sha256 } from "./sha256";
 import { applyMigration, checkFeedback, compose, diffLines, migrationProposal, pickHost, recommendTier } from "./engine";
 import { createMigrationSample, createProject, parseProject } from "./factory";
-import { resolveRecord } from "./catalog";
+import { resolveRecord, STARTERS } from "./catalog";
+import { previewDocument, previewModel, sanitizePreview } from "./preview";
 
 const abc = sha256("abc");
 if (abc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
@@ -316,5 +317,14 @@ if (!skilledPrompt.includes("Do not add Lenis")) throw new Error("spiral skill m
 if (!skilledPrompt.includes("# engineVersion: 1.2.0")) throw new Error("engine version should record the skill contract");
 if (!skilledPrompt.includes("3 times in one second")) throw new Error("motion block should carry the flash ceiling");
 if (!skilledPrompt.includes("(pointer: fine)")) throw new Error("hover motion should be gated to fine pointers");
+
+if (STARTERS.length !== 5) throw new Error("the start screen needs five templates");
+const textPage = createProject("from-combination", "text-animation");
+const textDoc = previewDocument(previewModel(textPage));
+if (textDoc.includes("<script")) throw new Error("preview html must not emit a script");
+if (!textDoc.includes("data-effect=\"ascii-animation\"")) throw new Error("text template should preview ascii");
+const hostile = sanitizePreview({ sections: [{ type: "hero", copy: "<script>alert(1)</script>", effects: ["nope", "ascii-animation"] }] });
+if (!hostile || hostile.sections[0]?.effects.join() !== "ascii-animation") throw new Error("preview should drop unknown effects");
+if (previewDocument(hostile).includes("<script>")) throw new Error("hostile copy must be escaped");
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

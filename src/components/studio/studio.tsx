@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Bookmark, Check, Shield, Undo2, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, Redo2, Shield, Undo2, Zap } from "lucide-react";
 import { stepsFor } from "@/lib/studio/factory";
 import { compose } from "@/lib/studio/engine";
 import { VIEW_LABEL } from "@/lib/studio/labels";
@@ -33,6 +33,20 @@ export function Studio() {
 
   useEffect(() => {
     void Promise.resolve(useStudio.persist.rehydrate());
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const meta = event.metaKey || event.ctrlKey;
+      if (!meta || event.key.toLowerCase() !== "z") return;
+      event.preventDefault();
+      if (event.shiftKey) useStudio.getState().redo();
+      else useStudio.getState().undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -71,6 +85,7 @@ export function Studio() {
 function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean; setMenu: (open: boolean) => void }) {
   const view = useStudio((state) => state.view);
   const canUndo = useStudio((state) => state.past.length > 0);
+  const canRedo = useStudio((state) => state.future.length > 0);
   const resolved = view === "structure" && project.mode === "single-effect" ? "effects" : view;
 
   return (
@@ -88,6 +103,19 @@ function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean
             <Undo2 className="size-4" />
             Cofnij
           </button>
+          <button
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-muted disabled:opacity-40"
+            disabled={!canRedo}
+            onClick={() => useStudio.getState().redo()}
+          >
+            <Redo2 className="size-4" />
+            Ponów
+          </button>
+          {project.combinationOrigin ? (
+            <button className="hidden min-h-11 rounded-lg px-2 text-sm text-muted sm:inline-flex" onClick={() => useStudio.getState().resetTemplate()}>
+              Reset szablonu
+            </button>
+          ) : null}
           <span className="hidden text-xs text-faint sm:inline">Zapisano w przeglądarce</span>
           <a className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-accent" href="/wynik">
             Strona

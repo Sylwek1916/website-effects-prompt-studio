@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Globe, Layers, PenLine, Plus, Sparkles } from "lucide-react";
-import { COMBINATIONS } from "@/lib/studio/catalog";
+import { COMBINATIONS, STARTERS } from "@/lib/studio/catalog";
 import { MODE_LABEL, STATUS_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
 import type { Mode, Project } from "@/lib/studio/types";
@@ -55,6 +55,8 @@ export function Dashboard() {
   const [showAll, setShowAll] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
   const renameProject = useStudio((state) => state.renameProject);
+  const favorites = useStudio((state) => state.favorites);
+  const toggleFavorite = useStudio((state) => state.toggleFavorite);
   const fileRef = useRef<HTMLInputElement>(null);
   const recent = showAll ? projects : projects.slice(0, 6);
 
@@ -94,15 +96,19 @@ export function Dashboard() {
                 Utwórz pierwszy projekt
               </Btn>
               <ul className="mt-4 flex flex-col gap-2">
-                {COMBINATIONS.map((combo) => (
+                {STARTERS.map((starter) => {
+                  const combo = COMBINATIONS.find((item) => item.id === starter.id);
+                  if (!combo) return null;
+                  return (
                   <li key={combo.id} className="rounded-xl border border-line px-3 py-3">
-                    <p className="text-sm font-medium text-fg">{combo.name}</p>
+                    <p className="text-sm font-medium text-fg">{starter.title}</p>
                     <p className="mt-1 text-xs leading-relaxed text-muted">{combo.description}</p>
                     <Btn className="mt-2" variant="ghost" onClick={() => create("from-combination", combo.id)}>
                       Użyj
                     </Btn>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </div>
           ) : (
@@ -118,6 +124,13 @@ export function Dashboard() {
                       <span className="mt-0.5 block truncate text-xs text-faint">
                         {ago(project.metadata.updatedAt)} · {MODE_LABEL[project.mode]}
                       </span>
+                    </button>
+                    <button
+                      aria-label={favorites.includes(project.id) ? "Usuń z ulubionych" : "Dodaj do ulubionych"}
+                      className={`grid size-11 place-items-center rounded-lg ${favorites.includes(project.id) ? "text-accent" : "text-muted"}`}
+                      onClick={() => toggleFavorite(project.id)}
+                    >
+                      ★
                     </button>
                     <button
                       aria-label="Akcje projektu"
