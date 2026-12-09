@@ -114,13 +114,8 @@ export function Studio() {
           </main>
         </div>
       ) : null}
-      {view !== "contract" && !projectView ? <Dashboard /> : null}
+      {view !== "contract" && !projectView ? <Dashboard onHelp={() => setHelp(true)} /> : null}
       {projectView && project ? <Workspace project={project} menu={menu} setMenu={setMenu} onHelp={() => setHelp(true)} /> : null}
-      {view === "dashboard" ? (
-        <button className="fixed bottom-4 left-4 z-40 min-h-11 rounded-full border border-line bg-surface px-4 text-sm text-fg" type="button" onClick={() => setHelp(true)}>
-          Skróty
-        </button>
-      ) : null}
       {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
       {toast ? (
         <div role="status" aria-live="polite" className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg">

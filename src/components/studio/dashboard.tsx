@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Globe, Layers, PenLine, Plus, Sparkles } from "lucide-react";
 import { COMBINATIONS, STARTERS } from "@/lib/studio/catalog";
 import { MODE_LABEL, STATUS_LABEL } from "@/lib/studio/labels";
@@ -38,7 +38,7 @@ const CARDS: { mode: Mode; title: string; hint: string; icon: typeof Globe }[] =
   { mode: "extend-existing", title: "Rozszerzenie", hint: "Dokleja efekty do istniejącej strony. Nie przepisuje jej.", icon: PenLine },
 ];
 
-export function Dashboard() {
+export function Dashboard({ onHelp }: { onHelp?: () => void }) {
   const projects = useStudio((state) => state.projects);
   const create = useStudio((state) => state.create);
   const loadSample = useStudio((state) => state.loadSample);
@@ -60,8 +60,16 @@ export function Dashboard() {
   const saveAsTemplate = useStudio((state) => state.saveAsTemplate);
   const [list, setList] = useState<"all" | "favorites">("all");
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (comboOpen) scrollToId("kombinacje");
+  }, [comboOpen]);
   const listed = list === "favorites" ? projects.filter((project) => favorites.includes(project.id)) : projects;
   const recent = showAll ? listed : listed.slice(0, 6);
+
+  const scrollToId = (id: string) => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
 
   const start = (mode: Mode) => {
     if (mode === "from-combination") {
@@ -73,38 +81,136 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <header className="flex items-center justify-between px-5 py-5 lg:px-8">
+      <header className="flex items-center justify-between gap-3 px-5 py-5 lg:px-8">
         <Wordmark />
-        <button className="inline-flex min-h-11 items-center text-sm text-muted hover:text-fg" onClick={() => setView("contract")}>
-          Kontrakt
-        </button>
+        <nav aria-label="Nawigacja" className="flex flex-wrap items-center justify-end gap-1">
+          <button className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:text-fg" onClick={() => setView("contract")}>
+            Kontrakt
+          </button>
+          <a className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:text-fg" href="/wynik">
+            Przykład
+          </a>
+          <a className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:text-fg" href="/prywatnosc">
+            Prywatność
+          </a>
+          {onHelp ? (
+            <button className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:text-fg" type="button" onClick={onHelp}>
+              Skróty
+            </button>
+          ) : null}
+        </nav>
       </header>
-      <main id="tresc" className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-8">
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <p className="text-lg font-semibold">Ostatnie projekty</p>
+      <main id="tresc" className="mx-auto w-full max-w-6xl px-5 py-12 lg:px-8 lg:py-16">
+        <section className="max-w-3xl">
+          <h1 className="max-w-4xl text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-6xl lg:leading-[1.05]">
+            Zbuduj efekt dla swojej strony
+          </h1>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+            Wybierasz efekty i dostajesz jeden prompt, który wklejasz do modelu.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Btn className="px-5 shadow-[0_10px_25px_rgba(0,0,0,0.2)]" onClick={() => scrollToId("szablony")}>
+              Zacznij od szablonu
+            </Btn>
+            <Btn variant="ghost" className="px-5" data-testid="new-project" onClick={() => start("full-page")}>
+              <Plus className="size-4" />
+              Stwórz pierwszy prompt
+            </Btn>
+          </div>
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-muted" title="Hash to skrót zapisanych wyborów. Nie jest losowy.">
+            Nic tu nie jest losowe. Ten sam zestaw wyborów daje zawsze ten sam prompt. Hash to skrót tego zestawu.
+          </p>
+        </section>
+
+        {projects.length === 0 ? (
+          <section className="glass mt-12 max-w-xl rounded-3xl px-6 py-8" aria-label="Pusty stan">
+            <span className="grid size-14 place-items-center rounded-2xl bg-accent/15 text-accent" aria-hidden="true">
+              <Sparkles className="size-7" />
+            </span>
+            <h2 className="mt-5 text-2xl font-semibold text-fg">Tu zaczniesz pierwszy projekt</h2>
+            <p className="mt-2 text-base leading-relaxed text-muted">
+              Wybierz efekty z listy poniżej lub wczytaj gotowy szablon, aby zobaczyć, jak to działa.
+            </p>
+            <Btn className="mt-6" onClick={() => scrollToId("szablony")}>
+              Wybierz szablon
+            </Btn>
+          </section>
+        ) : null}
+
+        <section id="szablony" className="mt-16 scroll-mt-8">
+          <h2 className="text-2xl font-semibold text-fg">Szablony</h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+            Pięć gotowych układów. Użyj kopiuje zestaw do nowego projektu. Późniejsza zmiana szablonu go nie ruszy.
+          </p>
+          <ul className="mt-6 grid gap-4 md:grid-cols-2">
+            <StarterList onUse={(id) => create("from-combination", id)} />
+          </ul>
+        </section>
+
+        <section className="mt-16">
+          <h2 className="text-2xl font-semibold text-fg">Od czego zacząć</h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">Cztery drogi. Każda otwiera projekt i zostawia go w tej przeglądarce.</p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.mode}
+                  data-testid={`mode-${card.mode}`}
+                  onClick={() => start(card.mode)}
+                  title={card.hint}
+                  className="glass lift min-h-11 rounded-2xl p-5 text-left"
+                >
+                  <Icon className="size-6 text-accent" aria-hidden="true" />
+                  <span className="mt-6 block text-base font-semibold text-fg">{card.title}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-muted">{card.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          {comboOpen ? (
+            <div id="kombinacje" className="glass mt-6 scroll-mt-8 rounded-2xl p-5">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h3 className="text-base font-medium">Wybierz kombinację</h3>
+                <Btn variant="quiet" onClick={() => setComboOpen(false)}>
+                  Zamknij
+                </Btn>
+              </div>
+              <p className="mb-3 text-sm text-muted">Szablon jest kopiowany. Późniejsza zmiana kombinacji go nie ruszy.</p>
+              <div className="grid gap-3 md:grid-cols-2">
+                {COMBINATIONS.map((combo) => (
+                  <button
+                    key={combo.id}
+                    data-testid={`combo-${combo.id}`}
+                    onClick={() => create("from-combination", combo.id)}
+                    className="min-h-11 rounded-xl border border-line bg-surface/80 p-4 text-left hover:border-accent"
+                  >
+                    <span className="font-medium text-fg">{combo.name}</span>
+                    <span className="mt-1 block text-sm text-muted">{combo.description}</span>
+                    <span className="mt-2 block text-xs text-muted">
+                      {combo.industry} · {combo.version}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="mt-16" aria-label="Projekty">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-2xl font-semibold text-fg">Twoje projekty</h2>
             {projects.length > 6 ? (
               <button className="min-h-11 text-sm font-medium text-accent" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? "Mniej" : "Wszystkie"}
               </button>
             ) : (
-              <span className="text-sm text-faint">{projects.length}</span>
+              <span className="text-sm text-muted">{projects.length}</span>
             )}
           </div>
-          {projects.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-surface px-4 py-5">
-              <p className="text-sm font-medium text-fg">Nie masz jeszcze projektu.</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted">Szablon otwiera gotowy układ. Pusta strona zaczyna od briefu. Zapis zostaje w tej przeglądarce.</p>
-              <Btn className="mt-4" onClick={() => start("full-page")}>
-                Utwórz pierwszy projekt
-              </Btn>
-              <ul className="mt-4 flex flex-col gap-2">
-                <StarterList onUse={(id) => create("from-combination", id)} />
-              </ul>
-            </div>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              <li className="flex gap-2">
+          {projects.length > 0 ? (
+            <ul className="grid gap-3 md:grid-cols-2">
+              <li className="flex gap-2 md:col-span-2">
                 <button
                   aria-pressed={list === "all"}
                   className={`min-h-11 rounded-lg px-3 text-sm ${list === "all" ? "bg-accent text-accent-ink" : "text-muted"}`}
@@ -121,24 +227,25 @@ export function Dashboard() {
                 </button>
               </li>
               {recent.length === 0 ? (
-                <li className="rounded-2xl border border-line bg-surface px-4 py-4 text-sm text-muted">
+                <li className="rounded-2xl border border-line bg-surface px-4 py-4 text-sm text-muted md:col-span-2">
                   Brak ulubionych. Gwiazdka przy projekcie zostawia go na tej liście.
                 </li>
               ) : null}
               {recent.map((project) => (
-                <li key={project.id} className="rounded-2xl border border-line bg-surface">
+                <li key={project.id} className="glass lift rounded-2xl">
                   <div className="flex items-center gap-3 px-3 py-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent">
                       <Mark className="size-4" />
                     </span>
-                    <button className="min-w-0 flex-1 text-left" onClick={() => open(project.id)}>
+                    <button className="min-h-11 min-w-0 flex-1 text-left" onClick={() => open(project.id)}>
                       <span className="block truncate text-sm font-medium text-fg">{project.metadata.name}</span>
-                      <span className="mt-0.5 block truncate text-xs text-faint">
+                      <span className="mt-0.5 block truncate text-xs text-muted">
                         {ago(project.metadata.updatedAt)} · {MODE_LABEL[project.mode]}
                       </span>
                     </button>
                     <button
                       aria-label={favorites.includes(project.id) ? "Usuń z ulubionych" : "Dodaj do ulubionych"}
+                      title={favorites.includes(project.id) ? "Usuń z ulubionych" : "Dodaj do ulubionych"}
                       className={`grid size-11 place-items-center rounded-lg ${favorites.includes(project.id) ? "text-accent" : "text-muted"}`}
                       onClick={() => toggleFavorite(project.id)}
                     >
@@ -146,76 +253,66 @@ export function Dashboard() {
                     </button>
                     <button
                       aria-label="Akcje projektu"
-                      className="grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg"
+                      title="Akcje projektu"
+                      className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"
                       onClick={() => {
                         setConfirmId(null);
                         setNameDraft(project.metadata.name);
                         setMenuId(menuId === project.id ? null : project.id);
                       }}
                     >
-                      ···
+                      Więcej
                     </button>
                   </div>
                   {menuId === project.id ? (
-                    <div className="flex flex-col gap-2 border-t border-line px-3 py-2">
-                      <label className="text-xs text-faint">
+                    <div className="flex flex-col gap-2 border-t border-line px-3 py-3">
+                      <label className="text-sm text-muted">
                         Nazwa
-                        <input
-                          className={`${control} mt-1`}
-                          value={nameDraft}
-                          onChange={(event) => setNameDraft(event.target.value)}
-                        />
+                        <input className={`${control} mt-1`} value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} />
                       </label>
                       <div className="flex flex-wrap gap-1">
-                      <Btn variant="quiet" onClick={() => renameProject(project.id, nameDraft)}>
-                        Zmień nazwę
-                      </Btn>
-                      <Btn variant="quiet" onClick={() => open(project.id)}>
-                        Otwórz
-                      </Btn>
-                      <Btn variant="quiet" onClick={() => duplicate(project.id)}>
-                        Wariant
-                      </Btn>
-                      <Btn variant="quiet" onClick={() => saveAsTemplate(project.id)}>
-                        Jako szablon
-                      </Btn>
-                      <Btn variant="quiet" onClick={() => downloadProject(project)}>
-                        Eksport
-                      </Btn>
-                      <Btn variant="quiet" onClick={() => (project.status === "archived" ? restore(project.id) : archive(project.id))}>
-                        {project.status === "archived" ? "Przywróć" : "Archiwizuj"}
-                      </Btn>
-                      <Btn
-                        variant="quiet"
-                        onClick={() => {
-                          if (confirmId !== project.id) {
-                            setConfirmId(project.id);
-                            return;
-                          }
-                          remove(project.id);
-                          setConfirmId(null);
-                          setMenuId(null);
-                        }}
-                      >
-                        {confirmId === project.id ? "Potwierdź usunięcie" : "Usuń"}
-                      </Btn>
-                      <span className="px-2 py-2 text-xs text-faint">{STATUS_LABEL[project.status]}</span>
+                        <Btn variant="quiet" onClick={() => renameProject(project.id, nameDraft)}>
+                          Zmień nazwę
+                        </Btn>
+                        <Btn variant="quiet" onClick={() => open(project.id)}>
+                          Otwórz
+                        </Btn>
+                        <Btn variant="quiet" onClick={() => duplicate(project.id)}>
+                          Wariant
+                        </Btn>
+                        <Btn variant="quiet" onClick={() => saveAsTemplate(project.id)}>
+                          Jako szablon
+                        </Btn>
+                        <Btn variant="quiet" onClick={() => downloadProject(project)}>
+                          Eksport
+                        </Btn>
+                        <Btn variant="quiet" onClick={() => (project.status === "archived" ? restore(project.id) : archive(project.id))}>
+                          {project.status === "archived" ? "Przywróć" : "Archiwizuj"}
+                        </Btn>
+                        <Btn
+                          variant="quiet"
+                          onClick={() => {
+                            if (confirmId !== project.id) {
+                              setConfirmId(project.id);
+                              return;
+                            }
+                            remove(project.id);
+                            setConfirmId(null);
+                            setMenuId(null);
+                          }}
+                        >
+                          {confirmId === project.id ? "Potwierdź usunięcie" : "Usuń"}
+                        </Btn>
+                        <span className="px-2 py-2 text-sm text-muted">{STATUS_LABEL[project.status]}</span>
                       </div>
                     </div>
                   ) : null}
                 </li>
               ))}
             </ul>
+          ) : (
+            <p className="text-sm text-muted">Lista jest pusta, dopóki nie zapiszesz projektu.</p>
           )}
-          {projects.length > 0 ? (
-            <div className="mt-6">
-              <p className="text-sm font-semibold text-fg">Szablony</p>
-              <p className="mt-1 text-xs leading-relaxed text-muted">Pięć układów startowych. Użyj kopiuje zestaw do nowego projektu.</p>
-              <ul className="mt-3 flex flex-col gap-2">
-                <StarterList onUse={(id) => create("from-combination", id)} />
-              </ul>
-            </div>
-          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Btn variant="ghost" onClick={() => fileRef.current?.click()}>
               Import JSON
@@ -238,68 +335,6 @@ export function Dashboard() {
             />
           </div>
         </section>
-
-        <section className="pt-2 lg:pt-6">
-          <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-fg">Złóż prompt do efektów strony</h1>
-          <p className="mt-3 max-w-lg text-base leading-relaxed text-muted">Łącz efekty, układaj sekcje i eksportuj jeden deterministyczny prompt. Ten sam stan daje ten sam hash.</p>
-          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
-            <a className="inline-flex min-h-11 items-center text-sm font-medium text-accent" href="/wynik">
-              Zobacz stronę zbudowaną z przykładowego promptu
-            </a>
-            <a className="inline-flex min-h-11 items-center text-sm text-muted" href="/prywatnosc">
-              Prywatność
-            </a>
-          </p>
-          <Btn className="mt-6 px-5" data-testid="new-project" onClick={() => start("full-page")}>
-            <Plus className="size-4" />
-            Nowy projekt
-          </Btn>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
-            {CARDS.map((card) => {
-              const Icon = card.icon;
-              return (
-                <button
-                  key={card.mode}
-                  data-testid={`mode-${card.mode}`}
-                  onClick={() => start(card.mode)}
-                  className="rounded-2xl border border-line bg-surface p-4 text-left transition-colors duration-200 hover:border-line-strong"
-                >
-                  <Icon className="size-6 text-accent" />
-                  <span className="mt-6 block text-base font-semibold text-fg">{card.title}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-muted">{card.hint}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {comboOpen ? (
-            <div className="mt-6 rounded-2xl border border-line bg-elev p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-base font-medium">Wybierz kombinację</h2>
-                <Btn variant="quiet" onClick={() => setComboOpen(false)}>
-                  Zamknij
-                </Btn>
-              </div>
-              <p className="mb-3 text-sm text-muted">Szablon jest kopiowany. Późniejsza zmiana kombinacji go nie ruszy.</p>
-              <div className="grid gap-3">
-                {COMBINATIONS.map((combo) => (
-                  <button
-                    key={combo.id}
-                    data-testid={`combo-${combo.id}`}
-                    onClick={() => create("from-combination", combo.id)}
-                    className="rounded-xl border border-line bg-surface p-4 text-left hover:border-accent"
-                  >
-                    <span className="font-medium text-fg">{combo.name}</span>
-                    <span className="mt-1 block text-sm text-muted">{combo.description}</span>
-                    <span className="mt-2 block text-xs text-faint">
-                      {combo.industry} · {combo.version}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </section>
       </main>
     </div>
   );
@@ -312,10 +347,10 @@ function StarterList({ onUse }: { onUse: (id: string) => void }) {
         const combo = COMBINATIONS.find((item) => item.id === starter.id);
         if (!combo) return null;
         return (
-          <li key={combo.id} className="rounded-xl border border-line px-3 py-3">
-            <p className="text-sm font-medium text-fg">{starter.title}</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{combo.description}</p>
-            <Btn className="mt-2" variant="ghost" onClick={() => onUse(combo.id)}>
+          <li key={combo.id} className="glass lift rounded-2xl p-5">
+            <p className="text-lg font-semibold text-fg">{starter.title}</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{combo.description}</p>
+            <Btn className="mt-4" variant="ghost" onClick={() => onUse(combo.id)}>
               Użyj
             </Btn>
           </li>
@@ -324,3 +359,4 @@ function StarterList({ onUse }: { onUse: (id: string) => void }) {
     </>
   );
 }
+

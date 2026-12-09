@@ -13,7 +13,7 @@ export function Btn({
   return (
     <button
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-200 motion-safe:transition-transform motion-safe:hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 motion-safe:disabled:transform-none",
         variant === "primary" && "bg-accent text-accent-ink hover:bg-accent/90",
         variant === "ghost" && "border border-line bg-surface text-fg hover:border-line-strong",
         variant === "quiet" && "text-muted hover:bg-surface hover:text-fg",
