@@ -48,8 +48,8 @@ export function Wordmark() {
     <span className="flex items-center gap-2.5 text-left">
       <Mark className="size-8 text-accent" />
       <span>
-        <span className="block font-display text-lg leading-none font-medium text-fg">Effects</span>
-        <span className="mt-1 block text-[10px] font-semibold tracking-kicker text-accent uppercase">Prompt Studio</span>
+        <span className="block text-sm font-semibold leading-tight text-fg">Website Effects</span>
+        <span className="block text-xs font-semibold leading-tight text-accent">Prompt Studio</span>
       </span>
     </span>
   );

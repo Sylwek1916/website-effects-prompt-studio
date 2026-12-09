@@ -261,7 +261,7 @@ export function EffectsView({ project }: { project: Project }) {
         ).map(([value, label]) => (
           <button
             key={value}
-            className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-medium ${kind === value ? "bg-accent text-accent-ink" : "border border-line text-muted"}`}
+            className={`min-h-11 shrink-0 rounded-lg px-4 text-sm font-medium ${kind === value ? "bg-accent text-accent-ink" : "border border-line text-muted"}`}
             onClick={() => setKind(value)}
           >
             {label}
@@ -293,21 +293,24 @@ export function EffectsView({ project }: { project: Project }) {
           const priority = project.selections.find((item) => item.effectId === effect.id)?.priority;
           const level = levelOf(effect.id);
           return (
-            <article key={effect.id} className={`overflow-hidden rounded-3xl border bg-surface ${on ? "fx-on" : "border-line"}`}>
-              <div className="relative">
-                <button data-testid={`effect-${effect.id}`} className="block w-full text-left" onClick={() => toggle(effect.id, level)}>
-                  <img src={effectArt(effect.id)} alt="" width={640} height={360} loading="lazy" className="aspect-video w-full object-cover" />
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-3 pt-10 pb-3 text-sm font-semibold text-white">{effect.name}</span>
+            <article key={effect.id} className={`flex flex-col rounded-2xl border bg-surface p-3 ${on ? "fx-on" : "border-line"}`}>
+              <div className="flex items-start justify-between gap-2 px-1">
+                <button data-testid={`effect-${effect.id}`} className="flex min-h-11 items-center gap-2 text-left" onClick={() => toggle(effect.id, level)}>
+                  {on ? <Check className="size-4 text-accent" /> : <span className="size-4" />}
+                  <span className="text-sm font-semibold text-fg">{effect.name}</span>
                 </button>
                 <button
                   aria-label={on ? "Odznacz efekt" : "Zaznacz efekt"}
-                  className={`absolute top-2 right-2 grid size-11 place-items-center rounded-full border ${on ? "border-accent bg-accent text-accent-ink" : "border-white/40 bg-black/45 text-white"}`}
+                  className={`grid size-5 place-items-center rounded border ${on ? "border-accent bg-accent text-accent-ink" : "border-line-strong bg-bg"}`}
                   onClick={() => toggle(effect.id, level)}
                 >
-                  {on ? <Check className="size-3.5" /> : null}
+                  {on ? <Check className="size-3" /> : null}
                 </button>
               </div>
-              <div className="flex flex-col p-3">
+              <button className="mt-2 overflow-hidden rounded-xl" onClick={() => toggle(effect.id, level)}>
+                <img src={effectArt(effect.id)} alt="" width={640} height={360} loading="lazy" className="aspect-video w-full object-cover" />
+              </button>
+              <div className="flex flex-col">
               <p className="mt-3 px-1 text-sm leading-relaxed text-muted">{effect.description}</p>
               <p className="mt-2 px-1 text-xs leading-relaxed text-faint">
                 {effect.skill.kind === "skill" ? "Skill" : "Wzorzec"}: {effect.skill.name}. {effect.skill.stack}

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export const control =
-  "min-h-11 w-full rounded-xl border border-line bg-bg/70 px-3 text-base text-fg outline-none placeholder:text-faint";
+  "min-h-11 w-full rounded-lg border border-line bg-surface-2 px-3 text-base text-fg outline-none placeholder:text-faint";
 
 export function Btn({
   variant = "primary",
@@ -13,7 +13,7 @@ export function Btn({
   return (
     <button
       className={cn(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40",
         variant === "primary" && "bg-accent text-accent-ink hover:bg-accent/90",
         variant === "ghost" && "border border-line bg-surface text-fg hover:border-line-strong",
         variant === "quiet" && "text-muted hover:bg-surface hover:text-fg",
@@ -55,8 +55,8 @@ export function PageHead({ kicker, title, lede }: { kicker: string; title: strin
   return (
     <header>
       <p className="text-xs font-semibold tracking-kicker text-accent uppercase">{kicker}</p>
-      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-fg">{title}</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">{lede}</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fg">{title}</h1>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{lede}</p>
     </header>
   );
 }

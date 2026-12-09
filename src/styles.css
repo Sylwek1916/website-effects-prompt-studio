@@ -2,21 +2,20 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", monospace;
-  --color-bg: #0e0c0a;
-  --color-elev: #161310;
-  --color-surface: #1c1815;
-  --color-surface-2: #26211c;
-  --color-fg: #f6f1ea;
-  --color-muted: #c4b5a6;
-  --color-faint: #8d7f72;
-  --color-line: #3a312a;
-  --color-line-strong: #56483d;
-  --color-accent: #ff6a2c;
+  --color-bg: #0b0b0c;
+  --color-elev: #101012;
+  --color-surface: #161618;
+  --color-surface-2: #1e1e22;
+  --color-fg: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-faint: #71717a;
+  --color-line: #2a2a2e;
+  --color-line-strong: #3a3a40;
+  --color-accent: #e24a12;
   --color-accent-ink: #1a0c07;
-  --tracking-kicker: 0.18em;
-  --shadow-glow: 0 0 0 1px #ff6a2c, 0 18px 40px rgb(255 106 44 / 0.16);
+  --tracking-kicker: 0.14em;
+  --shadow-glow: 0 0 0 1px #e24a12;
 }
 
 @layer base {
@@ -27,10 +26,7 @@
   }
 
   body {
-    background:
-      radial-gradient(900px 420px at 100% -10%, rgb(255 106 44 / 0.18), transparent 60%),
-      radial-gradient(700px 380px at -10% 0%, rgb(255 196 140 / 0.06), transparent 55%),
-      var(--color-bg);
+    background: var(--color-bg);
     color: var(--color-fg);
     font-family: var(--font-sans);
     min-height: 100vh;
@@ -75,20 +71,4 @@
 .fx-on {
   border-color: var(--color-accent);
   box-shadow: var(--shadow-glow);
-}
-
-.mode-tile {
-  background:
-    linear-gradient(180deg, rgb(255 106 44 / 0.08), transparent 42%),
-    var(--color-surface);
-}
-
-.mode-tile:hover {
-  border-color: var(--color-accent);
-}
-
-.prompt-sheet {
-  background:
-    linear-gradient(180deg, rgb(255 106 44 / 0.05), transparent 80px),
-    var(--color-elev);
 }

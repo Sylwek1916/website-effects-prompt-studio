@@ -68,7 +68,7 @@ export function PromptView({ project }: { project: Project }) {
     <div className="flex flex-col gap-4">
       <PageHead kicker="Final" title="Gotowy prompt" lede="Sprawdź diagnostykę i skopiuj tekst. Hash liczy się ze snapshotu, nie z luźnego edytora." />
       {sources.length ? (
-        <section className="rounded-3xl border border-line bg-surface p-4">
+        <section className="rounded-2xl border border-line bg-surface p-4">
           <h2 className="text-sm font-medium text-fg">Źródła w tym prompcie</h2>
           <ul className="mt-2 flex flex-col gap-2">
             {sources.map((source) => (
@@ -116,7 +116,7 @@ export function PromptView({ project }: { project: Project }) {
               </ul>
             </section>
           ) : null}
-          <section className="prompt-sheet overflow-hidden rounded-3xl border border-line">
+          <section className="overflow-hidden rounded-2xl border border-line bg-elev">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
               <h2 className="text-sm font-medium">Structured Prompt</h2>
               <div className="flex items-center gap-2">

@@ -169,8 +169,7 @@ export function Dashboard() {
         </section>
 
         <section className="pt-2 lg:pt-6">
-          <p className="text-xs font-semibold tracking-kicker text-accent uppercase">Kreator</p>
-          <h1 className="mt-3 max-w-xl font-display text-5xl leading-none font-medium tracking-tight text-fg">Złóż prompt do efektów strony</h1>
+          <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-fg">Złóż prompt do efektów strony</h1>
           <p className="mt-3 max-w-lg text-base leading-relaxed text-muted">Łącz efekty, układaj sekcje i eksportuj jeden deterministyczny prompt. Ten sam stan daje ten sam hash.</p>
           <p className="mt-4">
             <a className="text-sm font-medium text-accent" href="/wynik">
@@ -189,7 +188,7 @@ export function Dashboard() {
                   key={card.mode}
                   data-testid={`mode-${card.mode}`}
                   onClick={() => start(card.mode)}
-                  className="mode-tile rounded-3xl border border-line p-4 text-left transition-colors duration-200"
+                  className="rounded-2xl border border-line bg-surface p-4 text-left transition-colors duration-200 hover:border-line-strong"
                 >
                   <Icon className="size-6 text-accent" />
                   <span className="mt-6 block text-base font-semibold text-fg">{card.title}</span>
