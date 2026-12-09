@@ -1,5 +1,6 @@
 {
-  "name": "app-builder-workspace",
+  "name": "website-effects-prompt-studio",
+  "description": "Kreator deterministycznych promptów do efektów wizualnych na stronach. Polski interfejs.",
   "private": true,
   "sideEffects": false,
   "type": "module",

@@ -1,17 +1,40 @@
 # Website Effects Prompt Studio
 
-Kreator promptów do efektów na stronach. Interfejs jest po polsku. Ten sam stan projektu daje ten sam `promptHash`.
+Kreator promptów do efektów wizualnych na stronach. Składasz brief, wybierasz efekty, układasz sekcje i dostajesz jeden prompt, który można wkleić do modelu.
 
-Projekty siedzą w przeglądarce (`localStorage`). Nie ma konta ani bazy, której trzeba pilnować.
+Interfejs jest po polsku. Ten sam stan projektu daje ten sam `promptHash`. Projekty zostają w przeglądarce. Nie ma tu konta ani bazy.
+
+![Start kreatora](docs/start.png)
+
+## Do czego to jest
+
+- Złożyć zlecenie dla modelu: co ma być na stronie, jakich efektów użyć i czego nie wolno dopisać.
+- Złapać konflikty, zanim prompt wyjdzie. Dwa efekty, które nie mogą stać w jednej sekcji, rozchodzą się na różne miejsca.
+- Zostawić ślad decyzji: wersja katalogu, tier, hash, zaakceptowane ostrzeżenia.
+
+To nie jest renderer strony. Podgląd układu pokazuje kolory i krój, nie sam efekt. Budżet wydajności to szacunek, nie pomiar.
+
+## Jak wygląda praca
+
+1. **Brief.** Cel strony, język, model.
+2. **Efekty.** Klik kładzie efekt jako must na pasującej sekcji. Opcjonalny ustawiasz sam.
+3. **Struktura.** Sekcje, copy, przenoszenie efektów.
+4. **Limity.** Tier 1–4. Niższy tier zdejmuje to, co oznaczyłeś jako opcjonalne albo nice-to-have.
+5. **Prompt.** Kopiowanie jest wstrzymane, dopóki zostają twarde braki albo niezaakceptowane ostrzeżenia.
+6. **Weryfikacja.** Szuka markerów w kodzie, który wkleisz z powrotem. Nie odpala Lighthouse.
+
+![Wybór efektów](docs/efekty.png)
 
 ## Lokalnie
 
 ```bash
+git clone https://github.com/Sylwek1916/website-effects-prompt-studio.git
+cd website-effects-prompt-studio
 npm install
 npm run dev
 ```
 
-Aplikacja wstaje na [http://127.0.0.1:8080](http://127.0.0.1:8080).
+Kreator wstaje na [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
 ```bash
 npm run studio:check
@@ -20,9 +43,22 @@ npm run typecheck
 
 ## Co edytować
 
-- `src/lib/studio/catalog.ts` — efekty, konflikty, wersje
-- `src/lib/studio/engine.ts` — składanie promptu, diagnostyka, hash
-- `src/components/studio/` — ekrany kreatora
-- `src/routes/wynik.tsx` — przykładowa strona złożona z promptu
+| Plik | Po co |
+| --- | --- |
+| `src/lib/studio/catalog.ts` | Efekty, konflikty, wersje, pytania |
+| `src/lib/studio/engine.ts` | Składanie promptu, diagnostyka, hash |
+| `src/lib/studio/store.ts` | Stan projektu i cofanie |
+| `src/components/studio/` | Ekrany kreatora |
+| `src/routes/wynik.tsx` | Przykładowa strona złożona z promptu |
 
-Podgląd tej strony: `/wynik`.
+Podgląd tej strony jest pod `/wynik`. Galeria z tamtego promptu jest w appendixie, więc nie wchodzi do budowy. Kadry są zastępcze, bo checklista assetów była pusta.
+
+## Kontrakt
+
+Prompt jest porównywalny tylko wtedy, gdy zgadzają się `catalogVersion`, `engineVersion`, `schemaVersion`, `seed` i hash kanonicznego stanu. Inny zestaw nie jest „tym samym promptem”.
+
+## Czego tu nie ma
+
+- Publicznego hostingu. To repozytorium z kodem. Żeby mieć adres w internecie, trzeba je jeszcze wystawić.
+- Prawdziwego pomiaru Lighthouse ani renderu WebGL w kreatorze.
+- Konta. Usunięcie danych przeglądarki kasuje projekty.
