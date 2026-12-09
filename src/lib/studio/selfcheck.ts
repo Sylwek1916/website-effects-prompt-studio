@@ -347,5 +347,37 @@ if (previewDocument(poisoned).includes("<script") || previewDocument(poisoned).i
   throw new Error("shared preview must stay escaped");
 }
 if (decodeShare("%%%") !== null) throw new Error("broken share codes should fail closed");
+if (first.prompt.includes("# promptVersion:")) throw new Error("prompt version is only for scroll reveal");
+
+const scroll = createProject("from-combination", "scroll-reveal");
+scroll.brief.goal = "Jedna historia.";
+const scrollDoc = compose(scroll);
+if (scrollDoc.blocking.length > 0) {
+  throw new Error(`scroll reveal should stay copyable: ${scrollDoc.blocking.map((item) => item.id).join(", ")}`);
+}
+const scrollPrompt = scrollDoc.prompt;
+if (!scrollPrompt.includes("# promptVersion: 1.1.0")) throw new Error("scroll reveal should be prompt version 1.1.0");
+if (!scrollPrompt.includes(`# promptHash: ${scrollDoc.promptHash}`)) throw new Error("scroll reveal should keep the real snapshot hash");
+for (const marker of [
+  "## 3a. COPY MODEL",
+  "## 3b. STORY SECTIONS",
+  "## 5a. RENDERER CONTRACT",
+  "## 5d. BUDGET DEFINITIONS",
+  "## 6a. CONTRAST POLICY",
+  "## 8b. CONFLICT RESOLUTION",
+  "## 10b. RISK REGISTER",
+  "## CHANGE LOG",
+  "renderer: shared, see 5a RENDERER CONTRACT.",
+  "renderer: shared pass or CSS-only, see 5a RENDERER CONTRACT.",
+  "displacement never touches text",
+  "id: AC-16",
+  "No other usage of accent is allowed.",
+]) {
+  if (!scrollPrompt.includes(marker)) throw new Error(`scroll reveal patch missing: ${marker}`);
+}
+if (scrollPrompt.includes("Milisekundy nie są budżetem kontraktowym.")) throw new Error("budget sentence should point at 5d");
+if (scrollPrompt.includes("NOT YET PROVIDED")) throw new Error("missing assets should say missing");
+const acs = scrollPrompt.match(/id: AC-\d+/g) ?? [];
+if (acs.length !== 16) throw new Error(`scroll reveal needs 16 acceptance checks, got ${acs.length}`);
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

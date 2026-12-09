@@ -891,7 +891,7 @@ export const COMBINATIONS: Combination[] = [
   },
   {
     id: "scroll-reveal",
-    version: "1.0.0",
+    version: "1.1.0",
     name: "Scroll Reveal",
     description: "Wejście odsłania się przy scrollu. Bez przejmowania paska przewijania.",
     industry: "Landing",
@@ -903,7 +903,10 @@ export const COMBINATIONS: Combination[] = [
         group: "main",
         status: "must-have",
         content: "Tytuł i jedno zdanie. Reszta pojawia się niżej.",
-        effects: [{ effectId: "parallax-3d", intensity: "subtle", trigger: "scroll", priority: "must" }],
+        effects: [
+          { effectId: "parallax-3d", intensity: "subtle", trigger: "scroll", priority: "must" },
+          { effectId: "liquid-distortion", intensity: "subtle", trigger: "scroll", priority: "must" },
+        ],
       },
     ],
   },

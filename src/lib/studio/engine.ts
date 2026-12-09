@@ -1,6 +1,7 @@
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
 import { skillBlock } from "./skills";
+import { applyScrollRevealPatch } from "./scroll-reveal-patch";
 import { canonicalize, sha256 } from "./sha256";
 import {
   BLOCK_ORDER,
@@ -859,7 +860,11 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
     `# variant: ${variant}`,
     "# Comparable only when catalogVersion, engineVersion, schemaVersion, seed, and the canonical snapshot hash all match.",
   ].join("\n");
-  const prompt = `${header}\n\n${blocks.map((block) => `## ${block.title}\n${block.body}`).join("\n\n")}\n`;
+  let prompt = `${header}\n\n${blocks.map((block) => `## ${block.title}\n${block.body}`).join("\n\n")}\n`;
+  const edited = Object.values(edits).some((value) => typeof value === "string" && value.trim().length > 0);
+  if (project.combinationOrigin?.id === "scroll-reveal" && !edited) {
+    prompt = applyScrollRevealPatch(prompt);
+  }
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];
   let issued = prompt;
