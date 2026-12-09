@@ -207,12 +207,14 @@ export function readGrokProjectId() {
   return String(fromProcess ?? "").trim();
 }
 
-export function readGrokExtensionsEnabled() {
-  const raw = String(process.env?.VITE_GROK_EXTENSIONS ?? "").trim();
+export function readGrokExtensionsEnabled(host = "") {
+  const env = globalThis.process?.["env"] ?? {};
+  const raw = String(env["VITE_GROK_EXTENSIONS"] ?? "").trim();
   if (raw === "0") return false;
   if (raw === "1") return true;
-  // Netlify sets this on the live function. The public site has no builder chrome.
-  if (String(process.env?.NETLIFY ?? "") === "true") return false;
+  const site = `${host} ${env["URL"] ?? ""} ${env["HOST"] ?? ""} ${env["DEPLOY_PRIME_URL"] ?? ""}`;
+  if (site.includes("netlify.app") || site.includes("netlify.com")) return false;
+  if (String(env["NETLIFY"] ?? "") === "true") return false;
   return true;
 }
 
@@ -450,7 +452,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     documentTitle,
   );
   let next = stripShareMetaTags(html);
-  if (!readGrokExtensionsEnabled()) next = stripGrokExtensionsScript(next);
+  if (!readGrokExtensionsEnabled(host)) next = stripGrokExtensionsScript(next);
 
   const missing = grokPwaHeadTags(appName)
     .filter(([key]) => {
@@ -465,7 +467,7 @@ export function injectGrokPwaHead(html, ctx = {}) {
     grokOgHeadTags({ host, appName, site, documentTitle, cwd }).join(""),
   );
 
-  if (readGrokExtensionsEnabled() && !next.includes("/grok-app-builder/extensions.js")) {
+  if (readGrokExtensionsEnabled(host) && !next.includes("/grok-app-builder/extensions.js")) {
     missing.push(...grokExtensionsHeadTags(projectId));
   } else if (projectId && !next.includes('name="grok-project-id"')) {
     missing.push(`<meta name="grok-project-id" content="${escapeHtml(projectId)}">`);

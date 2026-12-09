@@ -415,6 +415,14 @@ test("keeps the extensions script on commercial when the deployer enables it", (
   }
 });
 
+test("omits the extensions script on a public Netlify host", () => {
+  const out = injectGrokPwaHead("<html><head></head></html>", {
+    appName: "Demo",
+    host: "website-effects-prompt-studio.netlify.app",
+  });
+  assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
+});
+
 test("omits the extensions script on Netlify unless the deployer turns it back on", () => {
   const previous = process.env.NETLIFY;
   const flag = process.env.VITE_GROK_EXTENSIONS;
