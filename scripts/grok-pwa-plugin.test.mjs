@@ -415,6 +415,22 @@ test("keeps the extensions script on commercial when the deployer enables it", (
   }
 });
 
+test("omits the extensions script on Netlify unless the deployer turns it back on", () => {
+  const previous = process.env.NETLIFY;
+  const flag = process.env.VITE_GROK_EXTENSIONS;
+  process.env.NETLIFY = "true";
+  delete process.env.VITE_GROK_EXTENSIONS;
+  try {
+    const out = injectGrokPwaHead("<html><head></head></html>", { appName: "Demo" });
+    assert.doesNotMatch(out, /grok-app-builder\/extensions\.js/);
+  } finally {
+    if (previous === undefined) delete process.env.NETLIFY;
+    else process.env.NETLIFY = previous;
+    if (flag === undefined) delete process.env.VITE_GROK_EXTENSIONS;
+    else process.env.VITE_GROK_EXTENSIONS = flag;
+  }
+});
+
 test("does not duplicate the extensions script", () => {
   const ctx = { appName: "Demo", projectId: "proj-123" };
   const once = injectGrokPwaHead("<html><head></head></html>", ctx);

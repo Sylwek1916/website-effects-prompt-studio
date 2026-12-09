@@ -208,8 +208,12 @@ export function readGrokProjectId() {
 }
 
 export function readGrokExtensionsEnabled() {
-  const fromProcess = typeof process !== "undefined" ? process.env?.VITE_GROK_EXTENSIONS : "";
-  return String(fromProcess ?? "").trim() !== "0";
+  const raw = String(process.env?.VITE_GROK_EXTENSIONS ?? "").trim();
+  if (raw === "0") return false;
+  if (raw === "1") return true;
+  // Netlify sets this on the live function. The public site has no builder chrome.
+  if (String(process.env?.NETLIFY ?? "") === "true") return false;
+  return true;
 }
 
 export function readXCreator() {
