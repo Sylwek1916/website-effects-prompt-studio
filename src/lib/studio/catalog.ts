@@ -1,3 +1,4 @@
+import { SKILLS } from "./skills";
 import type {
   Category,
   Combination,
@@ -67,12 +68,14 @@ function templates(id: string, name: string, behavior: string, short: string) {
     "Screen reader: {{sr}}.",
     "Contrast: {{contrast}}.",
     "Mobile policy {{mobileStrategy}}: {{mobileNote}}.",
+    "Implementation:",
+    "{{skillBlock}}",
     "Extend-existing integration: {{integration}}.",
     "Budget override: {{override}}.",
   ].join("\n");
   return {
     promptTemplate: `EFFECT ${name} (${id}@{{version}})\n${behavior}\n${tail}`,
-    promptTemplateShort: `EFFECT ${name} (${id}@{{version}})\n${short}\nMarker: data-effect="${id}" and <!-- effect:${id}@{{version}} -->.\nParams: {{params}}.\nReduced motion: {{reducedMotion}}. Mobile: {{mobileNote}}.`,
+    promptTemplateShort: `EFFECT ${name} (${id}@{{version}})\n${short}\nMarker: data-effect="${id}" and <!-- effect:${id}@{{version}} -->.\nParams: {{params}}.\nSkill: {{skillName}} ({{skillKind}}). Follow that block's rules. Do not add libraries it does not name.\nReduced motion: {{reducedMotion}}. Mobile: {{mobileNote}}.`,
   };
 }
 
@@ -145,7 +148,12 @@ function make(d: Draft): EffectRecord {
     assetRequirements: d.assets,
     conflicts: d.conflicts,
     integrationRules: d.integrationRules,
+    skill: SKILLS[d.id] ?? missingSkill(d.id),
   };
+}
+
+function missingSkill(id: string): never {
+  throw new Error(`effect ${id} has no skill`);
 }
 
 const image = (notes: string, max = 280): EffectRecord["assetRequirements"] => [

@@ -1,5 +1,5 @@
 export const SCHEMA_VERSION = "1.0";
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 export const CATALOG_VERSION = 2;
 /** The engine does not sample anything. Seed stays 0 so the determinism tuple is explicit. */
 export const SEED = 0;
@@ -84,6 +84,15 @@ export type AssetRequirement = {
   notes: string;
 };
 
+export type EffectSkill = {
+  name: string;
+  kind: "skill" | "reference";
+  source: string;
+  url: string;
+  stack: string;
+  rules: string[];
+};
+
 export type EffectRecord = {
   id: string;
   version: string;
@@ -115,6 +124,7 @@ export type EffectRecord = {
   assetRequirements: AssetRequirement[];
   conflicts: ConflictRule[];
   integrationRules: string[];
+  skill: EffectSkill;
 };
 
 export type CombinationSection = {

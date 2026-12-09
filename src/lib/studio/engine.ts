@@ -1,5 +1,6 @@
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
+import { skillBlock } from "./skills";
 import { canonicalize, sha256 } from "./sha256";
 import {
   BLOCK_ORDER,
@@ -288,6 +289,9 @@ function fragment(record: EffectRecord, instance: EffectInstance, section: Secti
     contrast: record.a11y.contrastImpact,
     mobileStrategy: project.globalConstraints.mobilePolicy.strategy,
     mobileNote: mobileNote(record, project.globalConstraints.mobilePolicy.strategy),
+    skillBlock: skillBlock(record.skill),
+    skillName: record.skill.name,
+    skillKind: record.skill.kind,
     integration: project.mode === "extend-existing" ? record.integrationRules.join(" ") : "Not applicable. This is a new page.",
     override: instance.budgetOverride
       ? `ACCEPTED ${instance.budgetOverride.acknowledgedAt}: ${instance.budgetOverride.reason}`

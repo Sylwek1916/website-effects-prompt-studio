@@ -284,4 +284,35 @@ if (!diffLines(first.prompt, migrated.prompt).some((line) => line.op !== "eq")) 
   throw new Error("migration diff should show a text change");
 }
 
+const skilled = createProject("full-page");
+skilled.brief.goal = "Sprawdzić skill.";
+skilled.sections[0].effects = [
+  {
+    instanceId: "ex",
+    effectId: "exploded-view",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "scroll",
+    params: {},
+    budgetOverride: null,
+  },
+];
+skilled.sections[1].effects = [
+  {
+    instanceId: "sp",
+    effectId: "spiral-gallery",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "scroll",
+    params: { direction: "cw" },
+    budgetOverride: null,
+  },
+];
+const skilledPrompt = compose(skilled).prompt;
+if (!skilledPrompt.includes("open-3d-skills")) throw new Error("exploded view must cite its skill");
+if (!skilledPrompt.includes("Do not add Lenis")) throw new Error("spiral skill must refuse Lenis");
+if (!skilledPrompt.includes("# engineVersion: 1.1.0")) throw new Error("engine version should record the skill contract");
+
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

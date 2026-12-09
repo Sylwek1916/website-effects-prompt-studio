@@ -45,7 +45,7 @@ npm run typecheck
 
 | Plik | Po co |
 | --- | --- |
-| `src/lib/studio/catalog.ts` | Efekty, konflikty, wersje, pytania |
+| `src/lib/studio/skills.ts` | Jedno źródło implementacji na efekt i reguły, których nie wolno złamać |
 | `src/lib/studio/engine.ts` | Składanie promptu, diagnostyka, hash |
 | `src/lib/studio/store.ts` | Stan projektu i cofanie |
 | `src/components/studio/` | Ekrany kreatora |

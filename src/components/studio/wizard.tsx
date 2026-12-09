@@ -290,6 +290,9 @@ export function EffectsView({ project }: { project: Project }) {
               </div>
               <div className="flex flex-col p-3">
               <p className="mt-3 px-1 text-sm leading-relaxed text-muted">{effect.description}</p>
+              <p className="mt-2 px-1 text-xs leading-relaxed text-faint">
+                {effect.skill.kind === "skill" ? "Skill" : "Wzorzec"}: {effect.skill.name}. {effect.skill.stack}
+              </p>
               {on && project.mode !== "single-effect" ? (
                 <p className={`mt-2 px-1 text-xs font-medium ${host ? "text-faint" : "text-accent"}`}>
                   {host ? `Na sekcji ${SECTION_LABEL[host.type]}` : "W palecie, nie na stronie"}
