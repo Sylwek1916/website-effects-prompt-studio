@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { sanitizePreview, type PreviewModel } from "@/lib/studio/preview";
+import { decodeShare, sanitizePreview, type PreviewModel } from "@/lib/studio/preview";
 
 export const Route = createFileRoute("/podglad")({
   component: PreviewPage,
@@ -12,6 +12,15 @@ function PreviewPage() {
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
+    const stan = new URLSearchParams(window.location.search).get("stan");
+    if (stan) {
+      const shared = decodeShare(stan);
+      if (!shared) setBroken(true);
+      else {
+        setBroken(false);
+        setModel(shared);
+      }
+    }
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type !== "weps-preview") return;
       const next = sanitizePreview(event.data.model);

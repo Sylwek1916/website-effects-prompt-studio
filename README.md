@@ -12,7 +12,7 @@ Interfejs jest po polsku. Ten sam stan projektu daje ten sam `promptHash`. Proje
 - Złapać konflikty, zanim prompt wyjdzie. Dwa efekty, które nie mogą stać w jednej sekcji, rozchodzą się na różne miejsca.
 - Zostawić ślad decyzji: wersja katalogu, tier, hash, zaakceptowane ostrzeżenia.
 
-To nie jest renderer strony. Podgląd układu pokazuje kolory i krój, nie sam efekt. Budżet wydajności to szacunek, nie pomiar.
+To nie jest renderer WebGL. Podgląd pokazuje układ i znane efekty jako rysunek CSS, nie odpalony kod strony. Budżet wydajności to szacunek, nie pomiar.
 
 ## Jak wygląda praca
 
@@ -60,6 +60,8 @@ Prompt jest porównywalny tylko wtedy, gdy zgadzają się `catalogVersion`, `eng
 
 ## Czego tu nie ma
 
-- Publicznego hostingu. To repozytorium z kodem. Żeby mieć adres w internecie, trzeba je jeszcze wystawić.
-- Prawdziwego pomiaru Lighthouse ani renderu WebGL w kreatorze.
-- Konta. Usunięcie danych przeglądarki kasuje projekty.
+- Konta, synchronizacji między urządzeniami i planów płatnych. Zapis zostaje w przeglądarce, dopóki nie ma bazy pod ten adres.
+- Monitoringu błędów w rodzaju Sentry. Nie ma tu klucza, więc nic nie jest wysyłane.
+- Prawdziwego pomiaru Lighthouse ani renderu WebGL w kreatorze. Podgląd rysuje znane efekty jako układ CSS. Link podglądu niesie tylko ten układ, nie dowolny HTML.
+
+Publiczny kreator: [website-effects-prompt-studio.netlify.app](https://website-effects-prompt-studio.netlify.app).

@@ -57,8 +57,11 @@ export function Dashboard() {
   const renameProject = useStudio((state) => state.renameProject);
   const favorites = useStudio((state) => state.favorites);
   const toggleFavorite = useStudio((state) => state.toggleFavorite);
+  const saveAsTemplate = useStudio((state) => state.saveAsTemplate);
+  const [list, setList] = useState<"all" | "favorites">("all");
   const fileRef = useRef<HTMLInputElement>(null);
-  const recent = showAll ? projects : projects.slice(0, 6);
+  const listed = list === "favorites" ? projects.filter((project) => favorites.includes(project.id)) : projects;
+  const recent = showAll ? listed : listed.slice(0, 6);
 
   const start = (mode: Mode) => {
     if (mode === "from-combination") {
@@ -88,7 +91,7 @@ export function Dashboard() {
               <span className="text-sm text-faint">{projects.length}</span>
             )}
           </div>
-          {recent.length === 0 ? (
+          {projects.length === 0 ? (
             <div className="rounded-2xl border border-line bg-surface px-4 py-5">
               <p className="text-sm font-medium text-fg">Nie masz jeszcze projektu.</p>
               <p className="mt-1 text-sm leading-relaxed text-muted">Szablon otwiera gotowy układ. Pusta strona zaczyna od briefu. Zapis zostaje w tej przeglądarce.</p>
@@ -96,23 +99,32 @@ export function Dashboard() {
                 Utwórz pierwszy projekt
               </Btn>
               <ul className="mt-4 flex flex-col gap-2">
-                {STARTERS.map((starter) => {
-                  const combo = COMBINATIONS.find((item) => item.id === starter.id);
-                  if (!combo) return null;
-                  return (
-                  <li key={combo.id} className="rounded-xl border border-line px-3 py-3">
-                    <p className="text-sm font-medium text-fg">{starter.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted">{combo.description}</p>
-                    <Btn className="mt-2" variant="ghost" onClick={() => create("from-combination", combo.id)}>
-                      Użyj
-                    </Btn>
-                  </li>
-                  );
-                })}
+                <StarterList onUse={(id) => create("from-combination", id)} />
               </ul>
             </div>
           ) : (
             <ul className="flex flex-col gap-2">
+              <li className="flex gap-2">
+                <button
+                  aria-pressed={list === "all"}
+                  className={`min-h-11 rounded-lg px-3 text-sm ${list === "all" ? "bg-accent text-accent-ink" : "text-muted"}`}
+                  onClick={() => setList("all")}
+                >
+                  Wszystkie
+                </button>
+                <button
+                  aria-pressed={list === "favorites"}
+                  className={`min-h-11 rounded-lg px-3 text-sm ${list === "favorites" ? "bg-accent text-accent-ink" : "text-muted"}`}
+                  onClick={() => setList("favorites")}
+                >
+                  Ulubione
+                </button>
+              </li>
+              {recent.length === 0 ? (
+                <li className="rounded-2xl border border-line bg-surface px-4 py-4 text-sm text-muted">
+                  Brak ulubionych. Gwiazdka przy projekcie zostawia go na tej liście.
+                </li>
+              ) : null}
               {recent.map((project) => (
                 <li key={project.id} className="rounded-2xl border border-line bg-surface">
                   <div className="flex items-center gap-3 px-3 py-3">
@@ -164,6 +176,9 @@ export function Dashboard() {
                       <Btn variant="quiet" onClick={() => duplicate(project.id)}>
                         Wariant
                       </Btn>
+                      <Btn variant="quiet" onClick={() => saveAsTemplate(project.id)}>
+                        Jako szablon
+                      </Btn>
                       <Btn variant="quiet" onClick={() => downloadProject(project)}>
                         Eksport
                       </Btn>
@@ -192,6 +207,15 @@ export function Dashboard() {
               ))}
             </ul>
           )}
+          {projects.length > 0 ? (
+            <div className="mt-6">
+              <h3 className="text-sm font-semibold text-fg">Szablony</h3>
+              <p className="mt-1 text-xs leading-relaxed text-muted">Pięć układów startowych. Użyj kopiuje zestaw do nowego projektu.</p>
+              <ul className="mt-3 flex flex-col gap-2">
+                <StarterList onUse={(id) => create("from-combination", id)} />
+              </ul>
+            </div>
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             <Btn variant="ghost" onClick={() => fileRef.current?.click()}>
               Import JSON
@@ -275,5 +299,25 @@ export function Dashboard() {
         </section>
       </div>
     </div>
+  );
+}
+
+function StarterList({ onUse }: { onUse: (id: string) => void }) {
+  return (
+    <>
+      {STARTERS.map((starter) => {
+        const combo = COMBINATIONS.find((item) => item.id === starter.id);
+        if (!combo) return null;
+        return (
+          <li key={combo.id} className="rounded-xl border border-line px-3 py-3">
+            <p className="text-sm font-medium text-fg">{starter.title}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{combo.description}</p>
+            <Btn className="mt-2" variant="ghost" onClick={() => onUse(combo.id)}>
+              Użyj
+            </Btn>
+          </li>
+        );
+      })}
+    </>
   );
 }

@@ -34,6 +34,11 @@ const SECTION_BLURB: Partial<Record<SectionType, string>> = {
   stage: "Scena testowa",
   custom: "Własna sekcja",
 };
+const GOAL_HINTS = [
+  "Strona jednej usługi. Hero, oferta i kontakt.",
+  "Wizytówka: jeden efekt na hero, reszta spokojna.",
+  "Landing produktu: tytuł, cechy i wezwanie.",
+];
 const CATALOG = activeCatalog();
 
 export function Consequences({ project }: { project: Project }) {
@@ -139,6 +144,17 @@ export function BriefView({ project }: { project: Project }) {
       <Field label="Cel" hint="Jedno zdanie. Bez tego Dalej nie puszcza dalej.">
         <textarea className={`${control} min-h-24 py-3`} value={brief.goal} onChange={(event) => patchBrief({ goal: event.target.value })} />
       </Field>
+      <p className="text-xs text-faint">{brief.goal.length} znaków</p>
+      <div className="flex flex-col gap-2">
+        <p className="text-xs text-faint">Podpowiedzi zastępują cel. Nie dopisują nic same.</p>
+        <div className="flex flex-wrap gap-2">
+          {GOAL_HINTS.map((hint) => (
+            <button key={hint} className="min-h-11 rounded-full border border-line px-3 text-left text-xs text-muted" type="button" onClick={() => patchBrief({ goal: hint })}>
+              {hint}
+            </button>
+          ))}
+        </div>
+      </div>
       {!brief.goal.trim() ? (
         <p className="rounded-xl border border-accent/40 bg-surface px-4 py-3 text-sm text-muted">
           Cel jest pusty. Dalej tu zostaje. Pomiń do promptu nadal skacze, ale kopiowanie poczeka na to zdanie.
@@ -269,7 +285,7 @@ export function EffectsView({ project }: { project: Project }) {
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <input className={control} placeholder="Szukaj efektu" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input id="weps-effect-search" className={control} placeholder="Szukaj efektu" value={query} onChange={(event) => setQuery(event.target.value)} />
         <select className={control} value={category} onChange={(event) => setCategory(event.target.value)}>
           <option value="all">Wszystkie kategorie</option>
           {[...new Set(CATALOG.map((effect) => effect.category))].map((item) => (
@@ -839,11 +855,38 @@ export function ConstraintsView({ project }: { project: Project }) {
           <Field label="Siatka odstępów (px)">
             <input className={control} value={tokens.spacingScale} onChange={(event) => patchTokens({ spacingScale: event.target.value })} />
           </Field>
-          <Field label="Czas ruchu (ms)">
+          <Field label="Prędkość (ms)" hint="Szybko, standard albo wolno ustawia czas. Liczba zostaje w tokenach promptu.">
+            <div className="mb-2 flex flex-wrap gap-2">
+              {(
+                [
+                  [180, "Szybko"],
+                  [420, "Standard"],
+                  [720, "Wolno"],
+                ] as const
+              ).map(([ms, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={tokens.motionDurationMs === ms}
+                  className={`min-h-11 rounded-lg px-3 text-sm ${tokens.motionDurationMs === ms ? "bg-accent text-accent-ink" : "border border-line text-muted"}`}
+                  onClick={() => patchTokens({ motionDurationMs: ms })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <input className={control} type="number" value={tokens.motionDurationMs} onChange={(event) => patchTokens({ motionDurationMs: Number(event.target.value) })} />
           </Field>
-          <Field label="Easing">
-            <input className={control} value={tokens.motionEasing} onChange={(event) => patchTokens({ motionEasing: event.target.value })} />
+          <Field label="Easing" hint="Krzywa czasu. Preset albo własny zapis CSS.">
+            <input className={control} list="easing-presets" value={tokens.motionEasing} onChange={(event) => patchTokens({ motionEasing: event.target.value })} />
+            <datalist id="easing-presets">
+              <option value="ease" />
+              <option value="ease-in" />
+              <option value="ease-out" />
+              <option value="ease-in-out" />
+              <option value="linear" />
+              <option value="cubic-bezier(0.22, 1, 0.36, 1)" />
+            </datalist>
           </Field>
           <Field label="Reduced motion" hint="Nie da się ustawić „brak”. To część baseline.">
             <select className={control} value={tokens.reducedMotionPolicy} onChange={(event) => patchTokens({ reducedMotionPolicy: event.target.value as "static" | "instant" | "no-op" })}>

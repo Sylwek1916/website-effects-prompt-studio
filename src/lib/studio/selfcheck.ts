@@ -2,7 +2,7 @@ import { sha256 } from "./sha256";
 import { applyMigration, checkFeedback, compose, diffLines, migrationProposal, pickHost, recommendTier } from "./engine";
 import { createMigrationSample, createProject, parseProject } from "./factory";
 import { resolveRecord, STARTERS } from "./catalog";
-import { previewDocument, previewModel, sanitizePreview } from "./preview";
+import { previewDocument, previewModel, sanitizePreview, decodeShare, encodeShare } from "./preview";
 
 const abc = sha256("abc");
 if (abc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
@@ -326,5 +326,26 @@ if (!textDoc.includes("data-effect=\"ascii-animation\"")) throw new Error("text 
 const hostile = sanitizePreview({ sections: [{ type: "hero", copy: "<script>alert(1)</script>", effects: ["nope", "ascii-animation"] }] });
 if (!hostile || hostile.sections[0]?.effects.join() !== "ascii-animation") throw new Error("preview should drop unknown effects");
 if (previewDocument(hostile).includes("<script>")) throw new Error("hostile copy must be escaped");
+const shared = decodeShare(encodeShare(previewModel(textPage)));
+if (shared?.name !== textPage.metadata.name || shared.sections[0]?.effects[0] !== "ascii-animation") {
+  throw new Error("share link should round-trip the safe preview");
+}
+const polish = decodeShare(encodeShare({ ...previewModel(textPage), name: "Zażółć" }));
+if (polish?.name !== "Zażółć") throw new Error("share link should keep Polish letters");
+const poisoned = decodeShare(
+  encodeShare({
+    name: "<script>alert(1)</script>",
+    background: "red",
+    foreground: "#fff",
+    accent: "javascript:alert(1)",
+    sections: [{ type: "hero", copy: "<img src=x onerror=alert(1)>", effects: ["not-real", "liquid-distortion"] }],
+  }),
+);
+if (!poisoned || poisoned.background !== "#0b0b0c" || poisoned.accent !== "#e24a12") throw new Error("share link should drop unsafe colors");
+if (poisoned.sections[0]?.effects.join() !== "liquid-distortion") throw new Error("share link should drop unknown effects");
+if (previewDocument(poisoned).includes("<script") || previewDocument(poisoned).includes("<img")) {
+  throw new Error("shared preview must stay escaped");
+}
+if (decodeShare("%%%") !== null) throw new Error("broken share codes should fail closed");
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

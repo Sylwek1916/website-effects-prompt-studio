@@ -43,6 +43,7 @@ type StudioState = {
   close: () => void;
   remove: (id: string) => void;
   duplicate: (id: string) => void;
+  saveAsTemplate: (id: string) => void;
   archive: (id: string) => void;
   restore: (id: string) => void;
   setStatus: (status: Status) => void;
@@ -185,7 +186,14 @@ export const useStudio = create<StudioState>()(
           const source = get().projects.find((project) => project.id === id);
           if (!source) return;
           const copy = cloneAsVariant(source);
-          set({ projects: [copy, ...get().projects], activeId: copy.id, view: "brief" });
+          set({ projects: [copy, ...get().projects], activeId: copy.id, view: "brief", past: [], future: [] });
+        },
+        saveAsTemplate: (id) => {
+          const source = get().projects.find((project) => project.id === id);
+          if (!source) return;
+          const copy = cloneAsVariant(source);
+          copy.metadata.name = `Szablon: ${source.metadata.name}`.slice(0, 80);
+          set({ projects: [copy, ...get().projects], activeId: copy.id, view: "brief", past: [], future: [] });
         },
         archive: (id) =>
           set({

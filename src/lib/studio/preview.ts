@@ -53,6 +53,28 @@ export function previewModel(project: Project): PreviewModel {
   };
 }
 
+export function encodeShare(model: PreviewModel): string {
+  const clean = sanitizePreview(model);
+  if (!clean) return "";
+  const bytes = new TextEncoder().encode(JSON.stringify(clean));
+  let binary = "";
+  for (let index = 0; index < bytes.length; index++) binary += String.fromCharCode(bytes[index]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+export function decodeShare(code: string): PreviewModel | null {
+  if (!code || code.length > 12000 || !/^[A-Za-z0-9_-]+$/.test(code)) return null;
+  try {
+    const pad = code.length % 4 === 0 ? "" : "=".repeat(4 - (code.length % 4));
+    const binary = atob(`${code.replace(/-/g, "+").replace(/_/g, "/")}${pad}`);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+    return sanitizePreview(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizePreview(value: unknown): PreviewModel | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Partial<PreviewModel>;

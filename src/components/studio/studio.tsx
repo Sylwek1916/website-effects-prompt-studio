@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bookmark, Check, Redo2, Shield, Undo2, Zap } from "lucide-react";
 import { stepsFor } from "@/lib/studio/factory";
 import { compose } from "@/lib/studio/engine";
@@ -24,6 +24,9 @@ const HINT: Partial<Record<View, string>> = {
 
 export function Studio() {
   const [menu, setMenu] = useState(false);
+  const [help, setHelp] = useState(false);
+  const helpRef = useRef(false);
+  helpRef.current = help;
   const view = useStudio((state) => state.view);
   const toast = useStudio((state) => state.toast);
   const setToast = useStudio((state) => state.setToast);
@@ -37,13 +40,50 @@ export function Studio() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       const meta = event.metaKey || event.ctrlKey;
-      if (!meta || event.key.toLowerCase() !== "z") return;
+      if (meta && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        useStudio.getState().setToast("Zapisano w przeglądarce");
+        return;
+      }
+      if (event.key === "Escape") {
+        setHelp(false);
+        return;
+      }
+      if (helpRef.current) return;
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
+      if (typing) return;
+      if (event.key === "?" ) {
+        event.preventDefault();
+        setHelp((open) => !open);
+        return;
+      }
+      if (event.key === "/" && !meta) {
+        event.preventDefault();
+        useStudio.getState().setView("effects");
+        window.setTimeout(() => {
+          const field = document.getElementById("weps-effect-search");
+          if (field instanceof HTMLInputElement) field.focus();
+        }, 0);
+        return;
+      }
+      if (meta && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) useStudio.getState().redo();
+        else useStudio.getState().undo();
+        return;
+      }
+      if (!event.altKey || (event.key !== "ArrowRight" && event.key !== "ArrowLeft")) return;
+      const state = useStudio.getState();
+      const current = state.projects.find((item) => item.id === state.activeId);
+      if (!current) return;
+      const steps = stepsFor(current.mode);
+      const index = steps.indexOf(state.view);
+      const next = event.key === "ArrowRight" ? steps[index + 1] : steps[index - 1];
+      if (!next) return;
       event.preventDefault();
-      if (event.shiftKey) useStudio.getState().redo();
-      else useStudio.getState().undo();
+      state.setView(next);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -72,9 +112,15 @@ export function Studio() {
         </div>
       ) : null}
       {view !== "contract" && !projectView ? <Dashboard /> : null}
-      {projectView && project ? <Workspace project={project} menu={menu} setMenu={setMenu} /> : null}
+      {projectView && project ? <Workspace project={project} menu={menu} setMenu={setMenu} onHelp={() => setHelp(true)} /> : null}
+      {view === "dashboard" ? (
+        <button className="fixed bottom-4 left-4 z-40 min-h-11 rounded-full border border-line bg-surface px-4 text-sm text-fg" type="button" onClick={() => setHelp(true)}>
+          Skróty
+        </button>
+      ) : null}
+      {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
       {toast ? (
-        <div className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg">
+        <div role="status" aria-live="polite" className="fixed bottom-20 left-4 right-4 z-50 mx-auto max-w-md rounded-xl border border-line bg-surface px-4 py-3 text-sm text-fg">
           {toast}
         </div>
       ) : null}
@@ -82,7 +128,7 @@ export function Studio() {
   );
 }
 
-function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean; setMenu: (open: boolean) => void }) {
+function Workspace({ project, menu, setMenu, onHelp }: { project: Project; menu: boolean; setMenu: (open: boolean) => void; onHelp: () => void }) {
   const view = useStudio((state) => state.view);
   const canUndo = useStudio((state) => state.past.length > 0);
   const canRedo = useStudio((state) => state.future.length > 0);
@@ -110,6 +156,9 @@ function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean
           >
             <Redo2 className="size-4" />
             Ponów
+          </button>
+          <button aria-label="Skróty klawiszowe" className="grid size-11 place-items-center rounded-lg text-sm text-muted" type="button" onClick={onHelp}>
+            ?
           </button>
           {project.combinationOrigin ? (
             <button className="hidden min-h-11 rounded-lg px-2 text-sm text-muted sm:inline-flex" onClick={() => useStudio.getState().resetTemplate()}>
@@ -150,6 +199,35 @@ function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean
           </main>
           <BottomBar project={project} view={resolved} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ShortcutHelp({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-bg/80 p-4" role="presentation" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="shortcuts-title"
+        className="w-full max-w-md rounded-2xl border border-line bg-surface p-5"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="shortcuts-title" className="text-base font-semibold">
+          Skróty
+        </h2>
+        <ul className="mt-3 flex flex-col gap-2 text-sm text-muted">
+          <li>Ctrl lub Cmd + Z — cofnij</li>
+          <li>Ctrl lub Cmd + Shift + Z — ponów</li>
+          <li>Ctrl lub Cmd + S — zapis jest już w przeglądarce</li>
+          <li>Alt + strzałki — poprzedni albo następny krok</li>
+          <li>/ — szukaj efektu</li>
+          <li>? — ten panel, Escape — zamknij</li>
+        </ul>
+        <button className="mt-4 min-h-11 rounded-lg bg-accent px-4 text-sm font-medium text-accent-ink" type="button" onClick={onClose}>
+          Zamknij
+        </button>
       </div>
     </div>
   );

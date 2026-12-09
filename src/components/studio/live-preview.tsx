@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { previewDocument, previewModel } from "@/lib/studio/preview";
+import { encodeShare, previewDocument, previewModel } from "@/lib/studio/preview";
+import { useStudio } from "@/lib/studio/store";
 import type { Project } from "@/lib/studio/types";
 import { Btn } from "./ui";
 
@@ -41,6 +42,21 @@ export function LivePreview({ project }: { project: Project }) {
     URL.revokeObjectURL(url);
   };
 
+  const share = async () => {
+    const code = encodeShare(model);
+    if (!code || code.length > 6000) {
+      useStudio.getState().setToast("Ten podgląd jest za duży na link. Pobierz HTML.");
+      return;
+    }
+    const url = `${window.location.origin}/podglad?stan=${code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      useStudio.getState().setToast("Link podglądu skopiowany. Otwiera ten sam układ, bez zapisu projektu.");
+    } catch {
+      useStudio.getState().setToast(url);
+    }
+  };
+
   return (
     <section className="rounded-2xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -52,6 +68,9 @@ export function LivePreview({ project }: { project: Project }) {
           <button className={`min-h-11 rounded-lg px-3 text-sm ${width === "mobile" ? "bg-accent text-accent-ink" : "text-muted"}`} onClick={() => setWidth("mobile")}>
             Mobile
           </button>
+          <Btn variant="ghost" onClick={() => void share()}>
+            Kopiuj link
+          </Btn>
           <Btn variant="ghost" onClick={download}>
             Pobierz HTML
           </Btn>
@@ -59,8 +78,9 @@ export function LivePreview({ project }: { project: Project }) {
       </div>
       <p className="mt-1 text-xs leading-relaxed text-faint">Ramka nie czyta pamięci przeglądarki. Rysuje tylko znane efekty z tego projektu, nie dowolny kod.</p>
       {failed && !ready ? <p className="mt-3 text-sm text-accent">Podgląd się nie załadował. Odśwież stronę.</p> : null}
-      <div className={width === "mobile" ? "mx-auto mt-3 w-[390px] max-w-full" : "mt-3"}>
-        <iframe ref={frame} title="Podgląd strony" sandbox="allow-scripts" src="/podglad" className="h-[32rem] w-full rounded-xl border border-line bg-bg" />
+      <div className={width === "mobile" ? "relative mx-auto mt-3 w-[390px] max-w-full" : "relative mt-3"}>
+        {!ready ? <div className="absolute inset-0 animate-pulse rounded-xl bg-surface-2" aria-hidden /> : null}
+        <iframe ref={frame} title="Podgląd strony" sandbox="allow-scripts" src="/podglad" className={`h-[32rem] w-full rounded-xl border border-line bg-bg ${ready ? "" : "opacity-0"}`} />
       </div>
     </section>
   );
