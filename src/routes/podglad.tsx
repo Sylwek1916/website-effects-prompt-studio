@@ -4,7 +4,6 @@ import { decodeShare, sanitizePreview, type PreviewModel } from "@/lib/studio/pr
 
 export const Route = createFileRoute("/podglad")({
   component: PreviewPage,
-  head: () => ({ meta: [{ title: "Podgląd" }] }),
 });
 
 function PreviewPage() {

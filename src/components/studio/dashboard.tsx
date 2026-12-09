@@ -75,14 +75,14 @@ export function Dashboard() {
     <div className="min-h-screen bg-bg">
       <header className="flex items-center justify-between px-5 py-5 lg:px-8">
         <Wordmark />
-        <button className="text-sm text-muted hover:text-fg" onClick={() => setView("contract")}>
+        <button className="inline-flex min-h-11 items-center text-sm text-muted hover:text-fg" onClick={() => setView("contract")}>
           Kontrakt
         </button>
       </header>
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-8">
+      <main id="tresc" className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-8">
         <section>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Ostatnie projekty</h2>
+            <p className="text-lg font-semibold">Ostatnie projekty</p>
             {projects.length > 6 ? (
               <button className="min-h-11 text-sm font-medium text-accent" onClick={() => setShowAll((value) => !value)}>
                 {showAll ? "Mniej" : "Wszystkie"}
@@ -209,7 +209,7 @@ export function Dashboard() {
           )}
           {projects.length > 0 ? (
             <div className="mt-6">
-              <h3 className="text-sm font-semibold text-fg">Szablony</h3>
+              <p className="text-sm font-semibold text-fg">Szablony</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">Pięć układów startowych. Użyj kopiuje zestaw do nowego projektu.</p>
               <ul className="mt-3 flex flex-col gap-2">
                 <StarterList onUse={(id) => create("from-combination", id)} />
@@ -242,9 +242,12 @@ export function Dashboard() {
         <section className="pt-2 lg:pt-6">
           <h1 className="max-w-xl text-4xl font-semibold tracking-tight text-fg">Złóż prompt do efektów strony</h1>
           <p className="mt-3 max-w-lg text-base leading-relaxed text-muted">Łącz efekty, układaj sekcje i eksportuj jeden deterministyczny prompt. Ten sam stan daje ten sam hash.</p>
-          <p className="mt-4">
-            <a className="text-sm font-medium text-accent" href="/wynik">
+          <p className="mt-4 flex flex-wrap gap-x-4 gap-y-2">
+            <a className="inline-flex min-h-11 items-center text-sm font-medium text-accent" href="/wynik">
               Zobacz stronę zbudowaną z przykładowego promptu
+            </a>
+            <a className="inline-flex min-h-11 items-center text-sm text-muted" href="/prywatnosc">
+              Prywatność
             </a>
           </p>
           <Btn className="mt-6 px-5" data-testid="new-project" onClick={() => start("full-page")}>
@@ -297,7 +300,7 @@ export function Dashboard() {
             </div>
           ) : null}
         </section>
-      </div>
+      </main>
     </div>
   );
 }

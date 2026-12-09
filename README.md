@@ -65,3 +65,12 @@ Prompt jest porównywalny tylko wtedy, gdy zgadzają się `catalogVersion`, `eng
 - Prawdziwego pomiaru Lighthouse ani renderu WebGL w kreatorze. Podgląd rysuje znane efekty jako układ CSS. Link podglądu niesie tylko ten układ, nie dowolny HTML.
 
 Publiczny kreator: [website-effects-prompt-studio.netlify.app](https://website-effects-prompt-studio.netlify.app).
+
+## Strona publiczna
+
+- `robots.txt` puszcza roboty i wskazuje `sitemap.xml`. Podgląd `/podglad` jest wyłączony z indeksu, bo to ramka projektu, nie osobna treść.
+- Opis, canonical i dane `WebApplication` są w HTML od razu. Czcionka Inter jest w paczce, nie z Google Fonts.
+- Na Netlify są nagłówki: CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy` i `X-Frame-Options: SAMEORIGIN`. Podgląd w ramce tej samej strony zostaje.
+- Zmienne buildu: `VITE_AUTH_ENABLED=false`, `VITE_GROK_EXTENSIONS=0`.
+
+Czego ta lista nie obejmuje, bo nie ma klucza ani konta: weryfikacja Google Search Console, Sentry, płatności i analityka.

@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as PodgladRouteImport } from './routes/podglad'
+import { Route as PrywatnoscRouteImport } from './routes/prywatnosc'
 import { Route as WynikRouteImport } from './routes/wynik'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +20,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PodgladRoute = PodgladRouteImport.update({
   id: '/podglad',
   path: '/podglad',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrywatnoscRoute = PrywatnoscRouteImport.update({
+  id: '/prywatnosc',
+  path: '/prywatnosc',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WynikRoute = WynikRouteImport.update({
@@ -31,31 +43,39 @@ const WynikRoute = WynikRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/podglad': typeof PodgladRoute
+  '/prywatnosc': typeof PrywatnoscRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/podglad': typeof PodgladRoute
+  '/prywatnosc': typeof PrywatnoscRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/podglad': typeof PodgladRoute
+  '/prywatnosc': typeof PrywatnoscRoute
   '/wynik': typeof WynikRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/podglad' | '/wynik'
+  fullPaths: '/' | '/$' | '/podglad' | '/prywatnosc' | '/wynik'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/podglad' | '/wynik'
-  id: '__root__' | '/' | '/podglad' | '/wynik'
+  to: '/' | '/$' | '/podglad' | '/prywatnosc' | '/wynik'
+  id: '__root__' | '/' | '/$' | '/podglad' | '/prywatnosc' | '/wynik'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
   PodgladRoute: typeof PodgladRoute
+  PrywatnoscRoute: typeof PrywatnoscRoute
   WynikRoute: typeof WynikRoute
 }
 
@@ -68,11 +88,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/podglad': {
       id: '/podglad'
       path: '/podglad'
       fullPath: '/podglad'
       preLoaderRoute: typeof PodgladRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prywatnosc': {
+      id: '/prywatnosc'
+      path: '/prywatnosc'
+      fullPath: '/prywatnosc'
+      preLoaderRoute: typeof PrywatnoscRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wynik': {
@@ -87,7 +121,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SplatRoute: SplatRoute,
   PodgladRoute: PodgladRoute,
+  PrywatnoscRoute: PrywatnoscRoute,
   WynikRoute: WynikRoute,
 }
 export const routeTree = rootRouteImport

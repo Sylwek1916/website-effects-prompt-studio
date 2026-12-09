@@ -99,6 +99,9 @@ export function Studio() {
 
   return (
     <div className="min-h-screen bg-bg text-fg">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-accent-ink" href="#tresc">
+        Przejdź do treści
+      </a>
       {view === "contract" ? (
         <div>
           <header className="flex items-center justify-between border-b border-line px-5 py-4">
@@ -106,7 +109,7 @@ export function Studio() {
               <Wordmark />
             </button>
           </header>
-          <main className="px-5 py-8">
+          <main id="tresc" className="px-5 py-8">
             <ContractView />
           </main>
         </div>
@@ -186,7 +189,7 @@ function Workspace({ project, menu, setMenu, onHelp }: { project: Project; menu:
         <StepRail project={project} view={resolved} open={menu} onNavigate={() => setMenu(false)} />
         <div className="flex min-w-0 flex-col">
           <MobileSteps project={project} view={resolved} />
-          <main className="px-4 py-6 pb-28 lg:px-8">
+          <main id="tresc" className="px-4 py-6 pb-28 lg:px-8">
             <MigrationBanner project={project} />
             <div className={view === "brief" ? "" : "mt-4"}>
               {view === "brief" ? <BriefView project={project} /> : null}
