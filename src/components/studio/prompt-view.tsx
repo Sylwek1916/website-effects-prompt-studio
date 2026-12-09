@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Copy, ShieldCheck } from "lucide-react";
-import { compose, diffLines, recommendTier } from "@/lib/studio/engine";
+import { compose, derive, diffLines, recommendTier } from "@/lib/studio/engine";
+import { resolveRecord } from "@/lib/studio/catalog";
 import { TIER_LABEL, VARIANT_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
 import type { Project, PromptBlockId, Tier, VariantId } from "@/lib/studio/types";
@@ -34,6 +35,18 @@ export function PromptView({ project }: { project: Project }) {
   const setToast = useStudio((state) => state.setToast);
   const result = useMemo(() => compose(project), [project]);
   const recommended = useMemo(() => recommendTier(project), [project]);
+  const sources = useMemo(() => {
+    const placed = derive(project, project.tier);
+    const seen = new Map<string, { name: string; kind: string; stack: string }>();
+    for (const section of [...placed.main, ...placed.appendix]) {
+      for (const effect of section.effects) {
+        const record = resolveRecord(effect.effectId, effect.effectVersion);
+        if (!record || seen.has(record.skill.url)) continue;
+        seen.set(record.skill.url, { name: record.skill.name, kind: record.skill.kind, stack: record.skill.stack });
+      }
+    }
+    return [...seen.values()];
+  }, [project]);
   const [other, setOther] = useState<VariantId>(project.variant === "lean" ? "standard" : "lean");
   const otherResult = useMemo(() => compose(project, { variant: other, tier: project.tier }), [project, other]);
   const blocked = result.blocking.length > 0;
@@ -54,6 +67,18 @@ export function PromptView({ project }: { project: Project }) {
   return (
     <div className="flex flex-col gap-4">
       <PageHead kicker="Final" title="Gotowy prompt" lede="Sprawdź diagnostykę i skopiuj tekst. Hash liczy się ze snapshotu, nie z luźnego edytora." />
+      {sources.length ? (
+        <section className="rounded-3xl border border-line bg-surface p-4">
+          <h2 className="text-sm font-medium text-fg">Źródła w tym prompcie</h2>
+          <ul className="mt-2 flex flex-col gap-2">
+            {sources.map((source) => (
+              <li key={source.name} className="text-sm text-muted">
+                <span className="text-fg">{source.kind === "skill" ? "Skill" : "Wzorzec"} · {source.name}.</span> {source.stack}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <div className="flex gap-2 overflow-x-auto">
         {(Object.keys(VARIANT_LABEL) as VariantId[]).map((variant) => (
           <button

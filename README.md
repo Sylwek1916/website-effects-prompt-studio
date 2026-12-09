@@ -46,6 +46,7 @@ npm run typecheck
 | Plik | Po co |
 | --- | --- |
 | `src/lib/studio/skills.ts` | Jedno źródło implementacji na efekt i reguły, których nie wolno złamać |
+| `src/lib/studio/engine.ts` | Składanie promptu, diagnostyka, hash, próg migotania i hover tylko dla precyzyjnego wskaźnika |
 | `src/lib/studio/engine.ts` | Składanie promptu, diagnostyka, hash |
 | `src/lib/studio/store.ts` | Stan projektu i cofanie |
 | `src/components/studio/` | Ekrany kreatora |

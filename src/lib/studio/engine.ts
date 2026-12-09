@@ -742,6 +742,11 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
       `Default duration: ${project.designTokens.motionDurationMs}ms.`,
       `Default easing: ${project.designTokens.motionEasing}.`,
       `Reduced motion policy: ${project.designTokens.reducedMotionPolicy}. This is mandatory.`,
+      "Accessible motion skill: iart-ai/web-animation-skills accessible-animation. Vestibular motion is removed under reduced motion, not softened.",
+      "URL: https://www.skills.sh/iart-ai/web-animation-skills/accessible-animation",
+      "Checklist: thedaviddias/front-end-checklist reduced-motion. Nothing may flash more than 3 times in one second.",
+      "Hover motion only inside @media (hover: hover) and (pointer: fine). Touch uses tap or the still state.",
+      "Do not add GSAP, Framer Motion, or Lenis to satisfy motion or reduced-motion rules.",
       variant === "max" ? "Strong variant: use the strong intensity preset already merged into each effect. Do not go past maxDurationMs." : "Do not add motion that no effect template asked for.",
     ].join("\n"),
     constraints: [

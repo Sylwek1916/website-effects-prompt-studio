@@ -205,14 +205,16 @@ export function EffectsView({ project }: { project: Project }) {
   const setIntensity = useStudio((state) => state.setPaletteIntensity);
   const moveInstance = useStudio((state) => state.moveInstance);
   const patchInstance = useStudio((state) => state.patchInstance);
+  const [kind, setKind] = useState<"all" | "skill" | "reference">("all");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [mobile, setMobile] = useState<"all" | Cost>("all");
   const [drafts, setDrafts] = useState<Record<string, Intensity>>({});
   const selected = new Set(project.selections.map((item) => item.effectId));
   const cards = CATALOG.filter((effect) => {
-    const hay = `${effect.name} ${effect.description}`.toLowerCase();
+    const hay = `${effect.name} ${effect.description} ${effect.skill.name} ${effect.skill.source} ${effect.skill.stack}`.toLowerCase();
     if (query && !hay.includes(query.toLowerCase())) return false;
+    if (kind !== "all" && effect.skill.kind !== kind) return false;
     if (category !== "all" && effect.category !== category) return false;
     if (mobile !== "all" && effect.perfCost.mobile !== mobile) return false;
     return true;
@@ -249,6 +251,23 @@ export function EffectsView({ project }: { project: Project }) {
         W prompcie na tym tierze: {keptNow} z {placedNow}.{" "}
         {keptNow < placedNow ? "Reszta jest opcjonalna albo leży na sekcji, którą ten tier zdejmuje." : "Nic nie odpada."}
       </p>
+      <div className="flex gap-2 overflow-x-auto">
+        {(
+          [
+            ["all", "Wszystkie"],
+            ["skill", "Skille"],
+            ["reference", "Wzorce"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-medium ${kind === value ? "bg-accent text-accent-ink" : "border border-line text-muted"}`}
+            onClick={() => setKind(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <input className={control} placeholder="Szukaj efektu" value={query} onChange={(event) => setQuery(event.target.value)} />
         <select className={control} value={category} onChange={(event) => setCategory(event.target.value)}>
@@ -293,6 +312,14 @@ export function EffectsView({ project }: { project: Project }) {
               <p className="mt-2 px-1 text-xs leading-relaxed text-faint">
                 {effect.skill.kind === "skill" ? "Skill" : "Wzorzec"}: {effect.skill.name}. {effect.skill.stack}
               </p>
+              <details className="px-1 text-xs leading-relaxed text-faint">
+                <summary className="flex min-h-11 cursor-pointer items-center text-muted">Reguły w prompcie</summary>
+                <ul className="flex flex-col gap-1 pb-1">
+                  {effect.skill.rules.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+              </details>
               {on && project.mode !== "single-effect" ? (
                 <p className={`mt-2 px-1 text-xs font-medium ${host ? "text-faint" : "text-accent"}`}>
                   {host ? `Na sekcji ${SECTION_LABEL[host.type]}` : "W palecie, nie na stronie"}

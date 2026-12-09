@@ -1,5 +1,5 @@
 export const SCHEMA_VERSION = "1.0";
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 export const CATALOG_VERSION = 2;
 /** The engine does not sample anything. Seed stays 0 so the determinism tuple is explicit. */
 export const SEED = 0;

@@ -313,6 +313,8 @@ skilled.sections[1].effects = [
 const skilledPrompt = compose(skilled).prompt;
 if (!skilledPrompt.includes("open-3d-skills")) throw new Error("exploded view must cite its skill");
 if (!skilledPrompt.includes("Do not add Lenis")) throw new Error("spiral skill must refuse Lenis");
-if (!skilledPrompt.includes("# engineVersion: 1.1.0")) throw new Error("engine version should record the skill contract");
+if (!skilledPrompt.includes("# engineVersion: 1.2.0")) throw new Error("engine version should record the skill contract");
+if (!skilledPrompt.includes("3 times in one second")) throw new Error("motion block should carry the flash ceiling");
+if (!skilledPrompt.includes("(pointer: fine)")) throw new Error("hover motion should be gated to fine pointers");
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));
