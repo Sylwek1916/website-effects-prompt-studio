@@ -209,7 +209,6 @@ export function MonsterFarm() {
     <div className="farm">
       <style>{css}</style>
       <p className="chrome">
-        Podgląd promptu, nie część strony. Galeria jest w appendixie, więc nie wchodzi do budowy. Kadry są zastępcze: checklista była pusta.
         <a href="/">Wróć do kreatora</a>
       </p>
       <article>

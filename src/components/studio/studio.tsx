@@ -88,6 +88,7 @@ function Workspace({ project, menu, setMenu }: { project: Project; menu: boolean
             <Undo2 className="size-4" />
             Cofnij
           </button>
+          <span className="hidden text-xs text-faint sm:inline">Zapisano w przeglądarce</span>
           <a className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-accent" href="/wynik">
             Strona
           </a>
@@ -244,7 +245,7 @@ function BottomBar({ project, view }: { project: Project; view: View }) {
     setView(next);
   };
   return (
-    <footer className="sticky bottom-0 z-20 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur lg:px-8">
+    <footer className="sticky bottom-0 z-20 border-t border-line bg-bg/95 px-4 py-3 pr-24 backdrop-blur lg:px-8 lg:pr-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Btn variant="ghost" data-testid="back" disabled={!prev} onClick={() => prev && setView(prev)}>
           <ArrowLeft className="size-4" />

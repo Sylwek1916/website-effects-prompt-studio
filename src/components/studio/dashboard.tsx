@@ -5,7 +5,7 @@ import { MODE_LABEL, STATUS_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
 import type { Mode, Project } from "@/lib/studio/types";
 import { Mark, Wordmark } from "./chrome";
-import { Btn } from "./ui";
+import { Btn, control } from "./ui";
 
 export function downloadProject(project: Project) {
   const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
@@ -53,6 +53,8 @@ export function Dashboard() {
   const [menuId, setMenuId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const renameProject = useStudio((state) => state.renameProject);
   const fileRef = useRef<HTMLInputElement>(null);
   const recent = showAll ? projects : projects.slice(0, 6);
 
@@ -85,7 +87,24 @@ export function Dashboard() {
             )}
           </div>
           {recent.length === 0 ? (
-            <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-sm text-muted">Brak projektów. Zacznij od nowej strony albo pojedynczego efektu.</p>
+            <div className="rounded-2xl border border-line bg-surface px-4 py-5">
+              <p className="text-sm font-medium text-fg">Nie masz jeszcze projektu.</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">Szablon otwiera gotowy układ. Pusta strona zaczyna od briefu. Zapis zostaje w tej przeglądarce.</p>
+              <Btn className="mt-4" onClick={() => start("full-page")}>
+                Utwórz pierwszy projekt
+              </Btn>
+              <ul className="mt-4 flex flex-col gap-2">
+                {COMBINATIONS.map((combo) => (
+                  <li key={combo.id} className="rounded-xl border border-line px-3 py-3">
+                    <p className="text-sm font-medium text-fg">{combo.name}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-muted">{combo.description}</p>
+                    <Btn className="mt-2" variant="ghost" onClick={() => create("from-combination", combo.id)}>
+                      Użyj
+                    </Btn>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <ul className="flex flex-col gap-2">
               {recent.map((project) => (
@@ -105,6 +124,7 @@ export function Dashboard() {
                       className="grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg"
                       onClick={() => {
                         setConfirmId(null);
+                        setNameDraft(project.metadata.name);
                         setMenuId(menuId === project.id ? null : project.id);
                       }}
                     >
@@ -112,7 +132,19 @@ export function Dashboard() {
                     </button>
                   </div>
                   {menuId === project.id ? (
-                    <div className="flex flex-wrap gap-1 border-t border-line px-3 py-2">
+                    <div className="flex flex-col gap-2 border-t border-line px-3 py-2">
+                      <label className="text-xs text-faint">
+                        Nazwa
+                        <input
+                          className={`${control} mt-1`}
+                          value={nameDraft}
+                          onChange={(event) => setNameDraft(event.target.value)}
+                        />
+                      </label>
+                      <div className="flex flex-wrap gap-1">
+                      <Btn variant="quiet" onClick={() => renameProject(project.id, nameDraft)}>
+                        Zmień nazwę
+                      </Btn>
                       <Btn variant="quiet" onClick={() => open(project.id)}>
                         Otwórz
                       </Btn>
@@ -140,6 +172,7 @@ export function Dashboard() {
                         {confirmId === project.id ? "Potwierdź usunięcie" : "Usuń"}
                       </Btn>
                       <span className="px-2 py-2 text-xs text-faint">{STATUS_LABEL[project.status]}</span>
+                      </div>
                     </div>
                   ) : null}
                 </li>
@@ -157,6 +190,7 @@ export function Dashboard() {
               ref={fileRef}
               className="sr-only"
               type="file"
+              hidden
               accept="application/json"
               onChange={(event) => {
                 const file = event.target.files?.[0];

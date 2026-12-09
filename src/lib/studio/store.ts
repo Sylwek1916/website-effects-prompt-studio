@@ -46,6 +46,7 @@ type StudioState = {
   setStatus: (status: Status) => void;
   importJson: (raw: string) => void;
   rename: (name: string) => void;
+  renameProject: (id: string, name: string) => void;
   patchBrief: (patch: Partial<Brief>) => void;
   patchTokens: (patch: Partial<DesignTokens>) => void;
   patchBudget: (patch: Partial<PerformanceBudget>) => void;
@@ -205,6 +206,15 @@ export const useStudio = create<StudioState>()(
           }
         },
         rename: (name) => edit((project) => ({ ...project, metadata: { ...project.metadata, name } })),
+        renameProject: (id, name) => {
+          const trimmed = name.trim();
+          if (!trimmed) return;
+          set({
+            projects: get().projects.map((project) =>
+              project.id === id ? touch({ ...project, metadata: { ...project.metadata, name: trimmed } }) : project,
+            ),
+          });
+        },
         patchBrief: (patch) => edit((project) => ({ ...project, brief: { ...project.brief, ...patch } })),
         patchTokens: (patch) => edit((project) => ({ ...project, designTokens: { ...project.designTokens, ...patch } })),
         patchBudget: (patch) =>
