@@ -32,7 +32,7 @@ export function effectArt(id: string) {
 
 export function Mark({ className = "size-7" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+    <svg viewBox="0 0 24 24" width="32" height="32" className={className} aria-hidden>
       <g fill="currentColor">
         <rect x="10.15" y="1.2" width="3.7" height="21.6" rx="1.85" />
         <rect x="10.15" y="1.2" width="3.7" height="21.6" rx="1.85" transform="rotate(45 12 12)" />
