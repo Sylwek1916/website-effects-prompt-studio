@@ -1,0 +1,233 @@
+import { useRef, useState } from "react";
+import { Globe, Layers, PenLine, Plus, Sparkles } from "lucide-react";
+import { COMBINATIONS } from "@/lib/studio/catalog";
+import { MODE_LABEL, STATUS_LABEL } from "@/lib/studio/labels";
+import { useStudio } from "@/lib/studio/store";
+import type { Mode, Project } from "@/lib/studio/types";
+import { Mark, Wordmark } from "./chrome";
+import { Btn } from "./ui";
+
+export function downloadProject(project: Project) {
+  const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const safe = project.metadata.name.replace(/[^\w\dąćęłńóśźżĄĆĘŁŃÓŚŹŻ -]+/g, "").trim() || "projekt";
+  link.href = url;
+  link.download = `${safe}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function ago(iso: string) {
+  const delta = Date.now() - new Date(iso).getTime();
+  const min = Math.max(0, Math.round(delta / 60000));
+  if (min < 1) return "przed chwilą";
+  if (min < 60) return `${min} min temu`;
+  const hours = Math.round(min / 60);
+  if (hours < 24) return `${hours} godz. temu`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "wczoraj";
+  if (days < 14) return `${days} dni temu`;
+  return new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium" }).format(new Date(iso));
+}
+
+const CARDS: { mode: Mode; title: string; hint: string; icon: typeof Globe }[] = [
+  { mode: "full-page", title: "Pełna strona", hint: "Efekty na całą stronę, od briefu do promptu.", icon: Globe },
+  { mode: "single-effect", title: "Pojedynczy efekt", hint: "Jeden efekt, jedna scena, prompt testowy.", icon: Sparkles },
+  { mode: "from-combination", title: "Z kombinacji", hint: "Gotowy zestaw skopiowany do nowego projektu.", icon: Layers },
+  { mode: "extend-existing", title: "Rozszerzenie", hint: "Dokleja efekty do istniejącej strony. Nie przepisuje jej.", icon: PenLine },
+];
+
+export function Dashboard() {
+  const projects = useStudio((state) => state.projects);
+  const create = useStudio((state) => state.create);
+  const loadSample = useStudio((state) => state.loadSample);
+  const open = useStudio((state) => state.open);
+  const remove = useStudio((state) => state.remove);
+  const duplicate = useStudio((state) => state.duplicate);
+  const archive = useStudio((state) => state.archive);
+  const restore = useStudio((state) => state.restore);
+  const importJson = useStudio((state) => state.importJson);
+  const setView = useStudio((state) => state.setView);
+  const [comboOpen, setComboOpen] = useState(false);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const recent = showAll ? projects : projects.slice(0, 6);
+
+  const start = (mode: Mode) => {
+    if (mode === "from-combination") {
+      setComboOpen(true);
+      return;
+    }
+    create(mode);
+  };
+
+  return (
+    <div className="min-h-screen bg-bg">
+      <header className="flex items-center justify-between px-5 py-5 lg:px-8">
+        <Wordmark />
+        <button className="text-sm text-muted hover:text-fg" onClick={() => setView("contract")}>
+          Kontrakt
+        </button>
+      </header>
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-5 pb-16 lg:grid-cols-[20rem_minmax(0,1fr)] lg:px-8">
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Ostatnie projekty</h2>
+            {projects.length > 6 ? (
+              <button className="min-h-11 text-sm font-medium text-accent" onClick={() => setShowAll((value) => !value)}>
+                {showAll ? "Mniej" : "Wszystkie"}
+              </button>
+            ) : (
+              <span className="text-sm text-faint">{projects.length}</span>
+            )}
+          </div>
+          {recent.length === 0 ? (
+            <p className="rounded-2xl border border-line bg-surface px-4 py-8 text-sm text-muted">Brak projektów. Zacznij od nowej strony albo pojedynczego efektu.</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {recent.map((project) => (
+                <li key={project.id} className="rounded-2xl border border-line bg-surface">
+                  <div className="flex items-center gap-3 px-3 py-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-accent">
+                      <Mark className="size-4" />
+                    </span>
+                    <button className="min-w-0 flex-1 text-left" onClick={() => open(project.id)}>
+                      <span className="block truncate text-sm font-medium text-fg">{project.metadata.name}</span>
+                      <span className="mt-0.5 block truncate text-xs text-faint">
+                        {ago(project.metadata.updatedAt)} · {MODE_LABEL[project.mode]}
+                      </span>
+                    </button>
+                    <button
+                      aria-label="Akcje projektu"
+                      className="grid size-11 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg"
+                      onClick={() => {
+                        setConfirmId(null);
+                        setMenuId(menuId === project.id ? null : project.id);
+                      }}
+                    >
+                      ···
+                    </button>
+                  </div>
+                  {menuId === project.id ? (
+                    <div className="flex flex-wrap gap-1 border-t border-line px-3 py-2">
+                      <Btn variant="quiet" onClick={() => open(project.id)}>
+                        Otwórz
+                      </Btn>
+                      <Btn variant="quiet" onClick={() => duplicate(project.id)}>
+                        Wariant
+                      </Btn>
+                      <Btn variant="quiet" onClick={() => downloadProject(project)}>
+                        Eksport
+                      </Btn>
+                      <Btn variant="quiet" onClick={() => (project.status === "archived" ? restore(project.id) : archive(project.id))}>
+                        {project.status === "archived" ? "Przywróć" : "Archiwizuj"}
+                      </Btn>
+                      <Btn
+                        variant="quiet"
+                        onClick={() => {
+                          if (confirmId !== project.id) {
+                            setConfirmId(project.id);
+                            return;
+                          }
+                          remove(project.id);
+                          setConfirmId(null);
+                          setMenuId(null);
+                        }}
+                      >
+                        {confirmId === project.id ? "Potwierdź usunięcie" : "Usuń"}
+                      </Btn>
+                      <span className="px-2 py-2 text-xs text-faint">{STATUS_LABEL[project.status]}</span>
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Btn variant="ghost" onClick={() => fileRef.current?.click()}>
+              Import JSON
+            </Btn>
+            <Btn variant="quiet" data-testid="sample-migration" onClick={loadSample}>
+              Przykład migracji v1
+            </Btn>
+            <input
+              ref={fileRef}
+              className="sr-only"
+              type="file"
+              accept="application/json"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                void file.text().then(importJson);
+                event.target.value = "";
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="pt-2 lg:pt-6">
+          <p className="text-xs font-semibold tracking-kicker text-accent uppercase">Kreator</p>
+          <h1 className="mt-3 max-w-xl font-display text-5xl leading-none font-medium tracking-tight text-fg">Złóż prompt do efektów strony</h1>
+          <p className="mt-3 max-w-lg text-base leading-relaxed text-muted">Łącz efekty, układaj sekcje i eksportuj jeden deterministyczny prompt. Ten sam stan daje ten sam hash.</p>
+          <p className="mt-4">
+            <a className="text-sm font-medium text-accent" href="/wynik">
+              Zobacz stronę zbudowaną z przykładowego promptu
+            </a>
+          </p>
+          <Btn className="mt-6 px-5" data-testid="new-project" onClick={() => start("full-page")}>
+            <Plus className="size-4" />
+            Nowy projekt
+          </Btn>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            {CARDS.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.mode}
+                  data-testid={`mode-${card.mode}`}
+                  onClick={() => start(card.mode)}
+                  className="mode-tile rounded-3xl border border-line p-4 text-left transition-colors duration-200"
+                >
+                  <Icon className="size-6 text-accent" />
+                  <span className="mt-6 block text-base font-semibold text-fg">{card.title}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-muted">{card.hint}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {comboOpen ? (
+            <div className="mt-6 rounded-2xl border border-line bg-elev p-4">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <h2 className="text-base font-medium">Wybierz kombinację</h2>
+                <Btn variant="quiet" onClick={() => setComboOpen(false)}>
+                  Zamknij
+                </Btn>
+              </div>
+              <p className="mb-3 text-sm text-muted">Szablon jest kopiowany. Późniejsza zmiana kombinacji go nie ruszy.</p>
+              <div className="grid gap-3">
+                {COMBINATIONS.map((combo) => (
+                  <button
+                    key={combo.id}
+                    data-testid={`combo-${combo.id}`}
+                    onClick={() => create("from-combination", combo.id)}
+                    className="rounded-xl border border-line bg-surface p-4 text-left hover:border-accent"
+                  >
+                    <span className="font-medium text-fg">{combo.name}</span>
+                    <span className="mt-1 block text-sm text-muted">{combo.description}</span>
+                    <span className="mt-2 block text-xs text-faint">
+                      {combo.industry} · {combo.version}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}

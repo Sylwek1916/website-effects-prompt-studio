@@ -1,0 +1,532 @@
+Website Effects Prompt Studio — Dokumentacja koncepcyjna v2.0
+
+Poniżej pełna, zaktualizowana wersja dokumentacji z włączonymi wszystkimi must-fixami oraz wybranymi should-fixami. Elementy odłożone (testHarness, szczegółowe budżety per efekt, telemetria, anti-patterns, semantyczny diff, metryki gęstości) są celowo pominięte lub zasygnalizowane jako „do decyzji przy implementacji" — nie zaśmiecam dokumentu koncepcyjnego wymaganiami implementacyjnymi.
+
+---
+
+1. Cel narzędzia
+
+Website Effects Prompt Studio jest deterministycznym systemem składania promptów przeznaczonych do generowania stron internetowych zawierających zaawansowane efekty wizualne.
+
+Narzędzie nie tworzy stron. Tworzy precyzyjne, powtarzalne i kontrolowane instrukcje (prompty), które model językowy ma zamienić w kod. Jego głównym zadaniem jest minimalizacja niejednoznaczności, przypadkowości i kosztów iteracji po stronie użytkownika.
+
+Narzędzie ma charakter systemu kontroli jakości promptu, a nie kreatywnego asystenta. Jego wartość leży w przewidywalności, precyzji i możliwości weryfikacji wyniku — nie w generowaniu nowych pomysłów.
+
+---
+
+2. Podstawowe założenia projektowe
+
+2.1. Determinizm jako kontrakt
+
+Prompt jest deterministyczny wtedy i tylko wtedy, gdy identyczne są wszystkie z poniższych:
+
+· projectSnapshot — pełny stan projektu w momencie generowania
+· catalogVersion — wersja katalogu efektów (snapshot zbioru efektów)
+· engineVersion — wersja silnika składania i walidacji
+· schemaVersion — wersja schematu projektu
+· seed — wartość losowa, jeśli gdziekolwiek w silniku występuje losowość (np. domyślna kolejność sugestii, dobór kombinacji)
+
+Jeśli którykolwiek element się różni, wynik może się różnić i musi być jawnie oznaczony jako nieporównywalny z poprzednim wygenerowaniem. Hash promptu (promptHash) jest wyliczany jako SHA-256 z kanonicznej serializacji (JSON z posortowanymi kluczami) i przechowywany razem z powyższymi wersjami.
+
+2.2. Pozostałe założenia
+
+· Prompt jest składany, a nie generowany przez model.
+· Accessibility i performance są obowiązkowe, a nie opcjonalne.
+· Katalog efektów jest wersjonowany i niemutowalny.
+· Narzędzie wspiera zarówno jednorazowe generowanie, jak i długoterminową pracę nad projektem.
+· Użytkownik widzi konsekwencje swoich decyzji, zanim dostanie prompt.
+· Narzędzie działa domyślnie lokalnie (localStorage + IndexedDB); chmura jest opcją świadomie włączaną.
+
+---
+
+3. Architektura systemu
+
+3.1. Warstwy
+
+Warstwa Zakres odpowiedzialności
+Rejestr efektów i kombinacji Wersjonowane definicje efektów, szablonów, reguł i kombinacji
+Model projektu Stan wyborów użytkownika (brief, sekcje, przypisania, parametry, tokeny, historia)
+Silnik scalania parametrów Łączenie wartości domyślnych z wartościami użytkownika, walidacja typów
+Silnik składania i walidacji Renderowanie szablonów, sprawdzanie struktury, konfliktów, budżetów, dostępności
+Warstwa wyjściowa i pętli zwrotnej Generowanie promptu + JSON, porównanie z wynikiem AI, bramki jakości
+
+Silnik składania działa w pełni deterministycznie. Model językowy może być użyty wyłącznie jako opcjonalny krok końcowy do stylistycznego wygładzenia już gotowego tekstu — i wtedy musi to być jawne w projekcie (flaga llmPolish: true), a wynik musi być oznaczony jako niedeterministyczny.
+
+3.2. Kontrakty między warstwami
+
+Interfejsy między warstwami muszą być zdefiniowane jawnie, żeby implementacja nie była improwizowana. Minimalny zestaw:
+
+```
+catalog.get(effectId, version) -> EffectRecord
+catalog.resolveSet({effectIds[]}) -> {effects[], warnings[]}
+catalog.getCombination(combinationId, version) -> CombinationRecord
+catalog.snapshotCatalog() -> CatalogSnapshot   # {catalogVersion, effectId->version map}
+
+engine.merge(defaultParams, userParams, schema) -> {effective, warnings[]}
+engine.render(projectSnapshot, effectRecord, context) -> {promptFragment, trace[]}
+engine.compose(projectSnapshot) -> {prompt, json, diagnostics[], promptHash,
+                                    catalogVersion, engineVersion, schemaVersion, seed}
+
+validator.run(projectSnapshot) -> {hardConflicts[], softWarnings[],
+                                   budgetReport, assetGaps[], a11yReport}
+
+feedback.compare(prompt, code) -> {discrepancies[], qualityGateResults[]}
+```
+
+Pole trace[] jest kluczowe dla debugowania: dla każdego fragmentu promptu wiadomo, z jakiego szablonu i jakich parametrów powstał. Bez tego niemożliwe jest diagnozowanie różnic między promptami.
+
+---
+
+4. Model danych projektu
+
+Projekt jest obiektem o następującej strukturze:
+
+```yaml
+Project:
+  schemaVersion: "1.0"
+  projectId: uuid
+  status: draft | ready | generated | verified | archived
+  parentProjectId: uuid | null      # dla wariantów
+  variantOf: uuid | null            # wskazanie projektu-źródła
+  metadata:
+    name: string
+    createdAt: timestamp
+    updatedAt: timestamp
+
+  mode: full-page | single-effect | extend-existing | from-combination
+
+  brief:
+    goal: string
+    businessContext: string
+    pageLanguage: string
+    promptLanguage: string
+    targetModel: claude | v0 | lovable | cursor | universal
+    ambition: lean | balanced | max
+
+  designTokens:
+    palette: { primary, secondary, accent, background, foreground, ... }
+    typography: { headingFamily, bodyFamily, scale, weights }
+    spacingScale: enum
+    motionLanguage:
+      defaultDurationMs: number
+      defaultEasing: string
+      reducedMotionPolicy: "static" | "instant" | "no-op"
+
+  sections:
+    - id: uuid
+      type: enum           # hero, about, gallery, pricing, contact, ...
+      group: main | footer | modal
+      order: integer
+      status: must-have | nice-to-have
+      content: string
+      contentPlaceholder: string | null
+      effects:
+        - instanceId: uuid
+          effectId: string
+          effectVersion: semver
+          intensity: subtle | standard | strong
+          trigger: hover | scroll | click | always | in-view
+          params: object     # nadpisania defaultParams
+          budgetOverride: { reason, acknowledgedAt } | null
+
+  globalConstraints:
+    performanceBudget:
+      maxJSBundleKB, maxImageKB, maxNetworkRequests, maxDOMNodes,
+      maxTotalTransferKB, maxTTIms, maxLCPms, maxCLS
+    accessibilityBaseline:
+      tier: strict | very-strict       # baseline zawsze włączony, można zaostrzyć
+      extras: [...]
+    mobilePolicy:
+      strategy: same | simplified | disabled-per-effect
+      overrides: [{ effectId, action }]
+    doNotRules:
+      - { category: technical | visual | behavioral, rule: string }
+
+  history:
+    - { promptHash, catalogVersion, engineVersion, schemaVersion, seed,
+        generatedAt, promptText, jsonSnapshot }
+
+  feedbackLoopResults:
+    - { promptHash, codeHash, discrepancies[], gateResults[], evaluatedAt }
+```
+
+Projekt może istnieć wyłącznie lokalnie lub być eksportowany jako plik JSON. Format eksportu jest kanoniczny i podlega wersjonowaniu (pole schemaVersion).
+
+---
+
+5. Rejestr efektów — specyfikacja
+
+5.1. Cykl życia i wersjonowanie
+
+Każdy efekt jest niemutowalnym, wersjonowanym rekordem. Wersja jest zgodna z semver:
+
+· patch — zmiana, która nie zmienia semantyki outputu (literówka, formatowanie szablonu),
+· minor — nowe opcjonalne pole, nowa odpowiedź na pytanie kontekstowe, nowy preset intensywności,
+· major — zmiana zachowania (inny output dla tych samych wejść).
+
+Pole lifecycle opisuje status efektu:
+
+lifecycle Zachowanie
+active Można dodawać do nowych projektów
+deprecated Działa w nowych projektach, ale system ostrzega i sugeruje replacedBy
+retired Działa tylko w istniejących projektach; blokada przy próbie dodania do nowego
+yanked Blokada nowych użyć; ostrzeżenie przy starych (np. ze względów bezpieczeństwa lub błędów)
+
+5.2. Snapshot katalogu
+
+Katalog jest identyfikowany przez catalogVersion — monotoniczny integer lub data. catalogVersion jest snapshotem zbioru {effectId: version} w danym momencie. Projekt odwołuje się do catalogVersion, nie do pojedynczych wersji efektów (te są rozwiązywane z katalogu w momencie generowania). Dzięki temu migracja katalogu jest świadomą akcją, a historia pozostaje odtwarzalna.
+
+5.3. Schema efektu
+
+Obowiązkowe pola:
+
+```yaml
+EffectRecord:
+  id: string
+  version: semver
+  lifecycle: active | deprecated | retired | yanked
+  replacedBy: effectId@version | null
+
+  name: string
+  description: string
+  category: micro-interaction | scroll | 3d | shader | transition | ...
+  tech: [css, svg, canvas, threejs, ...]
+
+  targetModelCompat:
+    claude: full | partial | none
+    v0: full | partial | none
+    lovable: full | partial | none
+    cursor: full | partial | none
+    universal: full | partial | none
+
+  perfCost:
+    desktop: low | medium | high
+    mobile: low | medium | high
+    gpu: boolean
+    roughNotes: string          # orientacyjnie, nie precyzyjnie
+
+  mobileSafe: boolean
+
+  a11y:
+    prefersReducedMotion: static-image | instant-state | no-op
+    keyboardNav: required | recommended | none
+    focusManagement: none | preserve | trap
+    contrastImpact: none | may-reduce | significantly-reduces
+    screenReaderNotes: string
+
+  motionBudget:
+    maxDurationMs: number | null
+    maxLoops: number | null             # null = brak limitu (ostrzeżenie)
+    interruptible: boolean
+
+  sectionFit: [hero, cta, gallery, ...]
+
+  defaultParams: object
+  intensityPresets:
+    subtle:   object
+    standard: object
+    strong:   object
+
+  contextQuestions:
+    - id: string
+      question: string
+      type: enum | text | number | boolean | color
+      options: [...]
+      sectionTypes: [hero, cta] | null   # null = wszystkie
+      required: boolean
+      validation: {...} | null
+
+  promptTemplate: string                  # tekst z placeholderami
+  fallbackStrategy:
+    noWebGL: static-image | css-only | hide | no-op
+    noJS: static-image | show-content | no-op
+    reducedMotion: static-image | instant-state | no-op
+    slowNetwork: lazy-load | static-image | skip
+  fallbackHint: string | null            # opcjonalny hint tekstowy dla AI (nie kod)
+
+  assetRequirements:
+    - { kind, format, dimensions, maxSizeKB, notes }
+
+  conflicts:
+    - withEffectId: effectId | null
+      withPattern: string | null         # np. "sticky-nav", "infinite-scroll"
+      severity: hard | soft | info
+      condition: string | null           # np. "sectionType==hero", "mobile==true"
+      reason: string
+
+  integrationRules: [string]             # dla trybu extend-existing
+```
+
+Silnik nie generuje opisów efektów — bierze szablon i podstawia parametry. Wszystkie pola są typowane, walidowane i deterministyczne w renderowaniu.
+
+---
+
+6. Kombinacje jako osobna warstwa danych
+
+Kombinacja to szablon projektu, nie efekt. Definiuje strukturę sekcji, przypisane efekty, domyślne tokeny i ograniczenia.
+
+```yaml
+Combination:
+  id: string
+  version: semver
+  name: string
+  description: string
+  industry: string | null
+  recommendedFor: [businessType, ambition]
+  sections:
+    - { type, group, order, status }
+  effects:
+    - { effectId, effectVersionRange, sectionType, intensity, trigger }
+  defaults:
+    designTokens: {...}
+    globalConstraints: {...}
+  exampleProjectId: uuid | null
+```
+
+Kombinacje są wersjonowane i podlegają tym samym regułom cyklu życia co efekty. „Start z kombinacji" ładuje szablon do nowego projektu, nie tworzy referencji do kombinacji.
+
+---
+
+7. Szczegółowy przepływ użytkownika
+
+7.1. Wybór trybu
+
+· Pełna strona — standardowy przepływ.
+· Pojedynczy efekt — pomija strukturę strony, generuje izolowany prompt testowy.
+· Rozszerzenie istniejącej strony — wymaga podania stacku technologicznego i zakazuje niszczenia istniejącej struktury (sekcja ## INTEGRATION RULES w prompcie).
+· Start z kombinacji — ładuje gotowy, przetestowany szablon z warstwy kombinacji.
+
+7.2. Brief
+
+Zbierane są: nazwa projektu, cel biznesowy, kontekst, język strony, język promptu, target modelu, poziom ambicji. Poziom ambicji wpływa na domyślne wartości intensywności oraz na to, które efekty opcjonalne są proponowane w kroku wyboru.
+
+7.3. Wybór efektów
+
+Efekty prezentowane jako karty z filtrami (kategoria, technologia, koszt na mobile, targetModelCompat). Każda karta zawiera badge wydajności, informację o fallbacku, informację o mobileSafe oraz ostrzeżenie, jeśli efekt nie jest w pełni wspierany przez wybrany target model. Użytkownik oznacza efekty jako must-have lub opcjonalne.
+
+7.4. Parametryzacja
+
+Dla każdego efektu system zadaje wyłącznie pytania istotne w kontekście sekcji, do której został przypisany. Reguła: pytanie pojawia się, gdy sectionTypes jest null albo zawiera typ sekcji. Intensywność i trigger są ustawiane per sekcja (per instancja efektu). Wartości są scalane z defaultParams — kolejność scalania: defaultParams → intensityPresets[intensity] → userParams.
+
+7.5. Struktura strony
+
+Użytkownik tworzy listę sekcji, zmienia kolejność, przypisuje efekty (drag & drop). Sekcje mają group (main / footer / modal), co pozwala na grupowanie bez wprowadzania pełnej hierarchii drzewa. System pokazuje sugestie na podstawie typu sekcji oraz natychmiastowe ostrzeżenia o konfliktach z severity zależną od kontekstu (np. konflikt soft + 3 inne efekty na mobile → podniesienie do hard).
+
+7.6. Ograniczenia globalne
+
+Użytkownik definiuje performance budget, zaostrza (ale nie wyłącza) baseline dostępności, ustala politykę mobile oraz dodaje własne reguły DO NOT w trzech kategoriach: technical, visual, behavioral.
+
+Użytkownik może świadomie przekroczyć performance budget dla pojedynczego efektu (budgetOverride z uzasadnieniem i timestampem). Taki override trafia jawnie do promptu.
+
+7.7. Walidacja przed generowaniem
+
+System wykonuje:
+
+1. Sprawdzenie konfliktów twardych (blokujących).
+2. Sprawdzenie konfliktów miękkich wymagających akceptacji.
+3. Sumowanie budżetów wydajnościowych z współczynnikiem nakładania (dwa efekty 300ms TTI nie dają 600ms). Współczynniki nakładania są zdefiniowane per para technologii; wynik jest jawnie oznaczony jako szacunek ±30%.
+4. Weryfikację kompletności wymaganych assetów (checklista braków).
+5. Walidację dostępności (kontrast, focus, aria, reduced-motion fallbacks).
+6. Szacunek długości promptu (tokeny, porównanie z targetowym limitem dla wybranego modelu).
+
+Jeśli prompt przekracza limit, system proponuje przeniesienie sekcji nice-to-have do ## APPENDIX (optional sections). Nie robi tego automatycznie — użytkownik decyduje.
+
+7.8. Generowanie
+
+Silnik renderuje szablony, składa prompt w ustalonej strukturze (§8) i generuje równoległy plik JSON zgodny ze schematem. Prompt jest prezentowany w edytorze blokowym (edytowalne fragmenty, nie monolit). Generowane są 1–3 warianty promptu (oszczędny / standard / maksymalny) z jawnym diffem między nimi.
+
+Do projektu trafia promptHash, catalogVersion, engineVersion, schemaVersion, seed.
+
+7.9. Pętla zwrotna
+
+Po wklejeniu kodu wygenerowanego przez AI system:
+
+1. Sprawdza obecność markerów efektów — w prompcie wymuszane jest, aby AI dodawało:
+   · komentarz <!-- effect:{effectId}@{version} --> w HTML,
+   · atrybut data-effect="{effectId}" na elemencie-hoście.
+     System szuka tych markerów w kodzie wyjściowym.
+2. Weryfikuje istnienie fallbacków (obecność kodu prefers-reduced-motion, obsługa braku WebGL).
+3. Porównuje wynik z listą Acceptance Criteria — binarnie (pass/fail per kryterium).
+4. Uruchamia podstawowe bramki jakości (składnia, atrybuty dostępności, podstawowe reguły).
+
+Wynik jest listą konkretnych rozbieżności mapowanych na identyfikatory AC (np. AC-02 fail, AC-03 pass).
+
+7.10. Strategia degradacji promptu
+
+Gdy silnik nie potrafi wygenerować pełnego promptu (np. sprzeczne wymagania), stosuje kaskadę degradacji:
+
+· Tier 1: pełny prompt.
+· Tier 2: prompt bez efektów nice-to-have.
+· Tier 3: prompt tylko z sekcjami must-have + ostrzeżenie.
+· Tier 4: prompt minimal (tylko struktura, bez efektów) + jawna informacja, że użytkownik musi dodać efekty ręcznie.
+
+Użytkownik zawsze dostaje coś, nie pustkę. Wybrany tier jest jawnie zapisany w wygenerowanym promptcie i w historii projektu.
+
+---
+
+8. Struktura promptu wyjściowego
+
+Prompt zawsze zachowuje tę samą kolejność i nazewnictwo sekcji:
+
+```
+1. PROJECT + GOAL
+2. TARGET STACK + TARGET MODEL
+3. DESIGN TOKENS
+4. MOTION LANGUAGE
+5. GLOBAL CONSTRAINTS
+   - performance
+   - accessibility
+   - mobile policy
+   - i18n / language
+6. PAGE STRUCTURE (sekcja po sekcji)
+   - content
+   - required elements
+   - assigned effects (marker, params, trigger)
+   - implementation notes
+   - fallback
+   - mobile override
+7. ASSET CHECKLIST
+8. DO NOT
+   ### DO NOT — technical
+   ### DO NOT — visual
+   ### DO NOT — behavioral
+9. ACCEPTANCE CRITERIA (maszynowo sprawdzalne)
+10. APPENDIX (optional sections)
+```
+
+Reguły:
+
+· Długie bloki referencyjne (design tokens, motion language, constraints) umieszczane są na początku promptu.
+· Sekcje nice-to-have mogą być przeniesione do ## APPENDIX, ale tylko po jawnej zgodzie użytkownika (§7.7).
+· Sekcje DO NOT i ACCEPTANCE CRITERIA są obowiązkowe w każdym promptcie.
+· Acceptance Criteria mają format maszynowo sprawdzalny:
+
+```yaml
+- id: AC-01
+  type: lighthouse
+  metric: LCP
+  threshold: "<2500ms"
+  scope: mobile-4G
+- id: AC-02
+  type: presence
+  marker: "data-effect=venom-button"
+  required: true
+- id: AC-03
+  type: rule
+  rule: "for each [data-effect], if prefers-reduced-motion, effect must be disabled"
+- id: AC-04
+  type: manual
+  description: "Hero animation loops max 1x, then stops"
+```
+
+Dzięki temu pętla zwrotna może mapować wynik na konkretne AC.
+
+---
+
+9. Mechanizmy kontroli jakości
+
+9.1. Konflikty
+
+Konflikty mają severity: hard (blokada), soft (wymaga akceptacji), info (informacja). Severity jest polem w schemacie efektu, ale silnik może je podnieść na podstawie kontekstu (np. soft + ≥3 efekty GPU na mobile → hard). Reguły podnoszenia są jawnie zdefiniowane w silniku walidacji.
+
+9.2. Budżety wydajnościowe
+
+· Budżety definiowane per efekt (perfCost) i globalnie (performanceBudget).
+· Agregacja z współczynnikiem nakładania zdefiniowanym per para technologii.
+· Wynik agregacji jest jawnie oznaczony jako szacunek ±30% — nie fałszywa precyzja.
+· Możliwość budgetOverride z uzasadnieniem (§7.6).
+· Szczegółowe metryki per efekt (np. maxDrawCalls, maxTextureMemoryMB) są do decyzji przy implementacji — nie są częścią dokumentacji koncepcyjnej, ponieważ wymagają realnych pomiarów.
+
+9.3. Accessibility baseline
+
+Baseline jest zawsze włączony. Obejmuje:
+
+· prefers-reduced-motion fallback dla każdego efektu ruchu.
+· Kontrast tekstu na animowanym i statycznym tle.
+· Focus management przy przejściach sekcji.
+· aria-* dla efektów interaktywnych.
+· Keyboard navigability dla wszystkich elementów interaktywnych.
+
+Użytkownik może zaostrzyć baseline (np. dodatkowe reguły WCAG AAA), ale nie może go wyłączyć.
+
+9.4. Bramki jakości w pętli zwrotnej
+
+· Obecność markerów efektów (must-have: fail = blokada).
+· Obecność fallbacków dla prefers-reduced-motion i braku WebGL.
+· Binarne sprawdzenie Acceptance Criteria.
+· Podstawowa walidacja składni i atrybutów dostępności.
+
+---
+
+10. Wersjonowanie i utrzymywalność
+
+· Każda zmiana definicji efektu tworzy nową wersję (semver).
+· Katalog jest snapshotem identyfikowanym przez catalogVersion.
+· Projekty są powiązane z konkretnym catalogVersion.
+· Migracja do nowszej wersji katalogu jest świadomą akcją użytkownika.
+· Historia wygenerowanych promptów przechowywana jest razem z catalogVersion, engineVersion, schemaVersion i seed.
+· Rejestr efektów jest niemutowalny — stare wersje nie są nadpisywane.
+· Efekt może być oznaczony jako yanked — blokada nowych użyć, ostrzeżenie przy starych.
+· Efekt może mieć pole replacedBy — silnik może zaproponować migrację, ale jej nie wykonuje automatycznie.
+· Regresja szablonów: każda zmiana szablonu (nawet literówka) zmienia output. Szczegóły mechanizmu testowego (golden hash / snapshot tests) są do decyzji przy implementacji — na poziomie koncepcyjnym wymagane jest jedynie, aby CI wykrywało nieoczekiwane zmiany promptHash dla zestawu referencyjnych projektów.
+
+---
+
+11. Rozszerzalność
+
+Nowy efekt dodaje się poprzez utworzenie nowego rekordu spełniającego pełny schema (§5.3). Silnik składania i walidacji nie wymaga modyfikacji. Katalog może rosnąć bez ryzyka regresji istniejących projektów, ponieważ:
+
+· projekty odwołują się do catalogVersion,
+· wersje efektów są niemutowalne,
+· lifecycle kontroluje dostępność efektów w nowych projektach.
+
+---
+
+12. Obsługa błędów i stanów wyjątkowych
+
+Stan Zachowanie
+Brak wymaganych parametrów Blokada generowania z konkretnym komunikatem wskazującym pole i efekt
+Konflikt twardy Blokada z wyjaśnieniem, wskazaniem pary efektów i propozycją rozwiązania
+Konflikt miękki Ostrzeżenie wymagające świadomej akceptacji
+Przekroczenie budżetu wydajnościowego Ostrzeżenie z opcją budgetOverride (z uzasadnieniem)
+Zbyt długi prompt Propozycja przeniesienia nice-to-have do APPENDIX (użytkownik decyduje)
+Brak assetów Lista brakujących elementów przed generowaniem
+Sprzeczny projekt uniemożliwiający pełny prompt Kaskada degradacji Tier 1–4 (§7.10)
+Niekompletny wynik w pętli zwrotnej Lista konkretnych braków mapowanych na AC, nie ogólna ocena
+Efekt yanked w istniejącym projekcie Ostrzeżenie, blokada nowej generacji do czasu zamiany lub świadomej akceptacji
+
+---
+
+13. Polityka prywatności i model przetwarzania
+
+· Domyślnie wszystko działa lokalnie — projekty, historia, wyniki pętli zwrotnej przechowywane w localStorage + IndexedDB.
+· Chmura (synchronizacja, współdzielenie, recenzja) jest opcją świadomie włączaną per projekt.
+· Pętla zwrotna (wklejenie kodu) działa lokalnie — kod nie opuszcza przeglądarki bez jawnej akcji użytkownika.
+· Eksport projektu to plik JSON; import odbywa się przez świadome wczytanie.
+
+---
+
+14. Charakter finalny narzędzia
+
+Website Effects Prompt Studio w tej formie jest systemem kontroli jakości procesu generowania stron z efektami wizualnymi.
+
+Jego wartość nie polega na kreatywności, lecz na przewidywalności, precyzji, powtarzalności i możliwości weryfikacji wyniku. Dzięki wersjonowanemu katalogowi, deterministycznemu składaniu, jawnym kontraktom między warstwami, wbudowanym mechanizmom kontroli (konflikty, budżety, dostępność, degradacja) oraz pętli zwrotnej z markerami, narzędzie może służyć zarówno do szybkiego prototypowania, jak i do długoterminowego, kontrolowanego rozwoju projektów.
+
+---
+
+Załącznik A — Świadomie odłożone (do decyzji przy implementacji)
+
+Poniższe elementy pojawiły się w dyskusji, ale nie są częścią dokumentacji koncepcyjnej — są wymaganiami implementacyjnymi albo drugorzędnymi usprawnieniami:
+
+· Szczegółowy testHarness i golden hash per efekt (koncepcyjnie: „CI wykrywa nieoczekiwane zmiany promptHash").
+· Precyzyjne budżety per efekt (maxDrawCalls, maxTextureMemoryMB) — wymagają pomiarów.
+· Telemetria użycia (nawet lokalna).
+· Anti-patterns promptowe jako osobna sekcja.
+· Metryki „gęstości promptu".
+· Semantyczny diff blokowy (koncepcyjnie: „diff między wariantami i wersjami").
+· Onboarding i empty states (UX, nie koncepcja systemu).
+· llmPolish — opcjonalne wygładzanie promptu przez LLM (flaga jest w modelu danych; sam tryb jest opcjonalny).
+
+---
+
+To jest wersja, którą można wziąć jako podstawę implementacji MVP. Must-fixy są włączone, should-fixy zintegrowane, nice-to-have jawnie odłożone z uzasadnieniem. Dokument jest spójny wewnętrznie — każda sekcja odwołuje się do pojęć zdefiniowanych wcześniej (determinizm, catalogVersion, trace, lifecycle, markery, kaskada degradacji).

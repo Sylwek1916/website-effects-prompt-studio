@@ -1,0 +1,287 @@
+import { sha256 } from "./sha256";
+import { applyMigration, checkFeedback, compose, diffLines, migrationProposal, pickHost, recommendTier } from "./engine";
+import { createMigrationSample, createProject, parseProject } from "./factory";
+import { resolveRecord } from "./catalog";
+
+const abc = sha256("abc");
+if (abc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
+  throw new Error(`sha256 abc ${abc}`);
+}
+const empty = sha256("");
+if (empty !== "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") {
+  throw new Error(`sha256 empty ${empty}`);
+}
+
+const sample = createMigrationSample();
+const first = compose(sample);
+const second = compose(sample);
+if (first.promptHash !== second.promptHash || first.prompt !== second.prompt) {
+  throw new Error("compose is not stable");
+}
+if (!first.prompt.includes("## 1. PROJECT + GOAL") || !first.prompt.includes("## 9. ACCEPTANCE CRITERIA")) {
+  throw new Error("missing prompt sections");
+}
+if (!first.diagnostics.some((item) => item.id.startsWith("hard:yanked") && item.targetId === "venom-button")) {
+  throw new Error("migration sample should pin yanked venom 0.9.0");
+}
+
+const deprecated = createProject("full-page");
+deprecated.brief.goal = "Cel";
+deprecated.sections[0].content = "Tytuł";
+deprecated.sections[0].effects = [
+  {
+    instanceId: "old",
+    effectId: "venom-button",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "hover",
+    params: { label: "Idź" },
+    budgetOverride: null,
+  },
+];
+if (!compose(deprecated).diagnostics.some((item) => item.id.startsWith("soft:deprecated"))) {
+  throw new Error("venom 1.0.0 should stay deprecated");
+}
+
+const page = createProject("full-page");
+const hero = page.sections[0];
+hero.content = "Tytuł";
+hero.effects = [
+  {
+    instanceId: "a",
+    effectId: "liquid-distortion",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "hover",
+    params: {},
+    budgetOverride: null,
+  },
+  {
+    instanceId: "b",
+    effectId: "before-after-hero",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "always",
+    params: { leftLabel: "A", rightLabel: "B" },
+    budgetOverride: null,
+  },
+];
+const blocked = compose(page);
+if (!blocked.diagnostics.some((item) => item.severity === "hard")) {
+  throw new Error("expected a hard conflict");
+}
+if (blocked.diagnostics.some((item) => item.id === "soft:assets")) {
+  throw new Error("asset list must not block copying");
+}
+if (!blocked.diagnostics.some((item) => item.id === "info:assets")) {
+  throw new Error("asset list should stay visible as info");
+}
+
+const named = createProject("full-page");
+named.selections = [{ effectId: "exploded-view", priority: "optional" }];
+const unassigned = compose(named).diagnostics.find((item) => item.id === "hard:unassigned:exploded-view");
+if (unassigned?.severity !== "hard" || !unassigned.message.includes("Exploded View")) {
+  throw new Error(`unassigned diagnostic should be a hard block with the effect name, got ${unassigned?.message}`);
+}
+
+const placed = createProject("full-page");
+placed.brief.goal = "Cel";
+placed.brief.targetModel = "universal";
+placed.sections[0].effects = [
+  {
+    instanceId: "webgl",
+    effectId: "exploded-view",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "scroll",
+    params: {},
+    budgetOverride: null,
+  },
+];
+const webgl = compose(placed);
+if (webgl.blocking.some((item) => item.id.startsWith("soft:model") || item.id.startsWith("hard:model"))) {
+  throw new Error("partial model support must not block copying");
+}
+if (!webgl.diagnostics.some((item) => item.id === "info:model:exploded-view")) {
+  throw new Error("partial model support should stay visible as info");
+}
+if (!webgl.prompt.includes("Exploded View") && !webgl.prompt.includes("exploded-view")) {
+  throw new Error("assigned effect missing from the prompt");
+}
+
+const freshReveal = createProject("from-combination", "product-reveal");
+if (!freshReveal.brief.goal.trim()) {
+  throw new Error("a combination should start with an editable goal");
+}
+
+const reveal = createProject("from-combination", "product-reveal");
+reveal.brief.goal = "Cel";
+if (compose(reveal).blocking.length > 0) {
+  throw new Error(`product reveal should copy after a goal, blocked: ${compose(reveal).blocking.map((item) => item.id).join(", ")}`);
+}
+
+const extend = createProject("extend-existing");
+extend.brief.goal = "Dopisać jeden efekt.";
+const extendResult = compose(extend);
+if (extendResult.blocking.some((item) => item.id === "info:stack" || item.id === "soft:stack")) {
+  throw new Error("empty integration notes must not block copying");
+}
+if (!extendResult.diagnostics.some((item) => item.id === "info:stack")) {
+  throw new Error("empty integration notes should stay visible");
+}
+
+const blanks = createProject("full-page");
+blanks.brief.goal = "Cel";
+const blankResult = compose(blanks);
+if (blankResult.blocking.some((item) => item.id === "info:empty")) {
+  throw new Error("empty copy must not block copying");
+}
+if (!blankResult.diagnostics.some((item) => item.id === "info:empty")) {
+  throw new Error("empty copy should stay visible");
+}
+
+const kept = createProject("full-page");
+kept.brief.goal = "Cel";
+kept.tier = 2;
+kept.sections[2].effects = [
+  {
+    instanceId: "gal",
+    effectId: "spiral-gallery",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "scroll",
+    params: {},
+    budgetOverride: null,
+  },
+];
+if (!compose(kept).prompt.includes("spiral-gallery")) {
+  throw new Error("tier 2 must keep a must effect on a nice-to-have section");
+}
+
+const crowded = createProject("full-page");
+crowded.sections[2].effects = [
+  {
+    instanceId: "acc",
+    effectId: "image-accordion",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "hover",
+    params: { panels: 4 },
+    budgetOverride: null,
+  },
+];
+const spiralHost = pickHost(crowded.sections, resolveRecord("spiral-gallery", "1.0.0"));
+if (spiralHost?.type !== "hero") {
+  throw new Error(`spiral should avoid the gallery that already has an accordion, got ${spiralHost?.type}`);
+}
+
+const unlabeled = createProject("full-page");
+unlabeled.brief.goal = "Cel";
+unlabeled.sections[0].effects = [
+  {
+    instanceId: "ba",
+    effectId: "before-after-hero",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "always",
+    params: {},
+    budgetOverride: null,
+  },
+];
+if (recommendTier(unlabeled) !== unlabeled.tier) {
+  throw new Error("a missing label must not recommend a tier that deletes the effect");
+}
+
+const footer = createProject("full-page");
+footer.sections[0].type = "footer";
+footer.sections[0].effects = [
+  {
+    instanceId: "c",
+    effectId: "exploded-view",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "standard",
+    trigger: "scroll",
+    params: { layers: 4 },
+    budgetOverride: null,
+  },
+];
+if (!compose(footer).diagnostics.some((item) => item.id.startsWith("soft:fit"))) {
+  throw new Error("exploded view on a footer should be a weak fit");
+}
+
+const stage = createProject("single-effect");
+stage.brief.goal = "Jedna scena";
+stage.selections = [{ effectId: "exploded-view", priority: "must", intensity: "strong" }];
+stage.sections[0].effects = [
+  {
+    instanceId: "d",
+    effectId: "exploded-view",
+    effectVersion: "1.0.0",
+    priority: "must",
+    intensity: "strong",
+    trigger: "in-view",
+    params: { layers: 4 },
+    budgetOverride: null,
+  },
+];
+if (compose(stage).diagnostics.some((item) => item.id.startsWith("soft:fit"))) {
+  throw new Error("a test stage should not warn about section fit");
+}
+
+const commentOnly = blocked.acceptance
+  .filter((item) => item.type === "presence")
+  .map((item) => `<!-- ${item.marker} ${item.yaml.match(/effect:[^\s"]+/)?.[0] ?? ""} prefers-reduced-motion -->`)
+  .join("\n");
+if (checkFeedback(commentOnly, blocked, {}).some((row) => row.auto && row.pass)) {
+  throw new Error("a comment must not satisfy an attribute check");
+}
+const marker = blocked.acceptance.find((item) => item.type === "presence");
+const needle = marker?.yaml.match(/effect:[^\s"]+/)?.[0] ?? "";
+const spoof = `const html = "prefix ${marker?.marker ?? ""} suffix";\n<!-- ${needle} -->\n<!-- @media (prefers-reduced-motion: reduce) {} -->`;
+if (checkFeedback(spoof, blocked, {}).some((row) => row.auto && row.pass)) {
+  throw new Error("a JS string or a commented media query must not pass");
+}
+const longer = `<section ${(marker?.marker ?? "").replace(/"$/, "-extra\"")}></section>\n<!-- ${needle} -->\n@media (prefers-reduced-motion: reduce) {}`;
+if (checkFeedback(longer, blocked, {}).some((row) => row.auto && row.pass && row.id !== "AC-03")) {
+  throw new Error("a longer attribute value must not satisfy the exact marker");
+}
+const quotedMedia = `<section ${marker?.marker ?? ""}></section>\n<!-- ${needle} -->\nconst q = "@media (prefers-reduced-motion: reduce) {}";`;
+if (checkFeedback(quotedMedia, blocked, {}).find((row) => row.id === "AC-03")?.pass) {
+  throw new Error("a quoted media query must not pass");
+}
+if (parseProject({ schemaVersion: "1.0", id: "x", mode: "full-page", brief: { goal: "" }, metadata: { name: "x" }, sections: [] })) {
+  throw new Error("import without constraints must be rejected");
+}
+const real = blocked.acceptance
+  .filter((item) => item.type === "presence")
+  .map((item) => `<section ${item.marker}></section>\n<!-- ${item.yaml.match(/effect:[^\s"]+/)?.[0] ?? ""} -->`)
+  .join("\n");
+const realCode = `${real}\n@media (prefers-reduced-motion: reduce) { [data-effect] { animation: none; } }`;
+const checked = checkFeedback(realCode, blocked, {});
+if (checked.some((row) => row.auto && !row.pass)) {
+  throw new Error(`real markers should pass: ${checked.filter((row) => row.auto && !row.pass).map((row) => row.detail).join(" | ")}`);
+}
+
+const proposal = migrationProposal(sample);
+const venomChange = proposal?.changes.find((change) => change.effectId === "venom-button");
+if (venomChange?.fromVersion !== "0.9.0") {
+  throw new Error(`migration should name the version on the page, got ${venomChange?.fromVersion}`);
+}
+
+const migrated = compose(applyMigration(sample, "preview").project);
+if (migrated.promptHash === first.promptHash) {
+  throw new Error("migration should change the prompt hash");
+}
+if (!diffLines(first.prompt, migrated.prompt).some((line) => line.op !== "eq")) {
+  throw new Error("migration diff should show a text change");
+}
+
+console.log("selfcheck ok", first.promptHash.slice(0, 12));

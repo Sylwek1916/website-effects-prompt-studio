@@ -1,0 +1,57 @@
+Paczka do zakładki Zbuduj — Website Effects Prompt Studio
+Skopiuj cały poniższy tekst:
+
+Zbuduj nowoczesną aplikację webową Website Effects Prompt Studio.
+Cel: Deterministyczny kreator promptów do generowania stron z zaawansowanymi efektami wizualnymi. Użytkownik wybiera tryb, brief, efekty i strukturę strony, a aplikacja składa precyzyjny, powtarzalny prompt.
+Styl wizualny:
+	•	Ciemny motyw (tło ~#0c0c0c / #0f0f0f, karty #161616 / #1a1a1a)
+	•	Akcent pomarańczowy (#ff6b35)
+	•	Czysty, premium SaaS look
+	•	Dużo przestrzeni, czytelna typografia system-ui
+	•	Sidebar po lewej
+	•	Zaokrąglone karty (12px), subtelne bordery
+Główne ekrany:
+	1	Dashboard
+	◦	Nagłówek + duży przycisk „New Project”
+	◦	Trzy karty trybów: Full Page / Single Effect / From Combination
+	◦	Lista ostatnich projektów
+	2	Effect Selection
+	◦	Siatka kart efektów (10 efektów)
+	◦	Każda karta: nazwa, krótki opis, badge kosztu (Low/Medium/High)
+	◦	Zaznaczanie (pomarańczowa obwódka)
+	◦	Pasek kroków u góry
+	3	Page Structure
+	◦	Lista sekcji (Hero, About, Gallery, Contact…)
+	◦	Możliwość dodawania sekcji
+	◦	Przypisywanie efektów do sekcji (tagi)
+	◦	Przycisk „+ Add Effect”
+	4	Final Prompt
+	◦	Lewa strona: edytor ze strukturalnym promptem (bloki: PROJECT, DESIGN TOKENS, PAGE STRUCTURE, DO NOT, ACCEPTANCE CRITERIA)
+	◦	Prawa strona: Diagnostics (konflikty, budżet, status)
+	◦	Przyciski: Copy Prompt + Generate Variants
+Efekty do obsługi:
+	•	Exploded View
+	•	Before/After Hero
+	•	Liquid Distortion
+	•	Venom Button
+	•	Spiral Gallery
+	•	Particle Portrait
+	•	Image Accordion
+	•	ASCII Animation
+	•	3D Parallax
+	•	Dither Explosion
+Funkcjonalność minimalna:
+	•	Przechodzenie między krokami
+	•	Zaznaczanie efektów
+	•	Przypisywanie efektów do sekcji
+	•	Generowanie strukturalnego promptu na podstawie wyborów
+	•	Kopiowanie promptu do schowka
+	•	Ciemny motyw zgodny z opisem
+Dodatkowe:
+	•	Responsywność
+	•	Stany hover na kartach
+	•	Czytelne badge’e i tagi
+	•	Profesjonalny, spokojny interfejs (nie krzykliwy)
+Zrób to jako działającą aplikację webową (najlepiej jeden plik lub prosty projekt), wiernie oddającą powyższy wygląd i flow.
+
+To jest kompletna, czysta paczka. Możesz ją wkleić bezpośrednio.

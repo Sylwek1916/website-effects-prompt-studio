@@ -1,0 +1,198 @@
+# Website Effects Prompt
+# promptHash: fed62bbea097cdc08352b876f921601fa5aee74fadb16dfa326ca24a261183cb
+# catalogVersion: 2
+# engineVersion: 1.0.0
+# schemaVersion: 1.0
+# seed: 0
+# tier: 1
+# variant: standard
+# Comparable only when catalogVersion, engineVersion, schemaVersion, seed, and the canonical snapshot hash all match.
+
+## 1. PROJECT + GOAL
+Name: Monster farm 
+Mode: full-page
+Goal: Strona naszej hodowli dla kotów
+Business context: Strona informująca o nas i pokazująca nasze kociaki
+Ambition: max
+Write user-visible copy in Polish. Keep identifiers, markers, and code in English.
+Page language: pl.
+Use only the copy given in PAGE STRUCTURE. Do not invent prices, reviews, awards, addresses, or client names.
+Degradation: Tier 1: pełny prompt ze wszystkich sekcji, które zostały po decyzji użytkownika.
+Determinism tuple: catalogVersion 2, engineVersion 1.0.0, schemaVersion 1.0, seed 0, promptHash fed62bbea097cdc08352b876f921601fa5aee74fadb16dfa326ca24a261183cb.
+A different tuple is not comparable with this prompt.
+No combination template.
+
+## 2. TARGET STACK + TARGET MODEL
+Target model: universal.
+Stack: greenfield-html.
+Greenfield page. Build only the sections listed. Do not add a framework the stack line does not name.
+Effect code must be deletable without taking the copy with it.
+
+## 3. DESIGN TOKENS
+background: #0c0c0c
+foreground: #f3f3f3
+primary: #f3f3f3
+secondary: #a3a3a3
+accent: #ff6b35
+heading family: system-ui
+body family: system-ui
+type scale: 1.25
+weights: 500 / 600
+spacing: 8px grid
+Do not introduce colors outside this list.
+
+## 4. MOTION LANGUAGE
+Default duration: 220ms.
+Default easing: cubic-bezier(0.22, 1, 0.36, 1).
+Reduced motion policy: static. This is mandatory.
+Do not add motion that no effect template asked for.
+
+## 5. GLOBAL CONSTRAINTS
+### performance
+maxJSBundleKB: 180
+maxImageKB: 400
+maxNetworkRequests: 24
+maxDOMNodes: 1500
+maxTotalTransferKB: 900
+maxTTIms: 3500
+maxLCPms: 2500
+maxCLS: 0.1
+Effect cost estimate (NOT a measurement, ±30%): midpoint 672 ms, range 470–874 ms.
+JS estimate (NOT a measurement, ±30%): midpoint 56 KB, range 39–73 KB.
+Szacunek, nie pomiar. Przedział to punkt środkowy ±30%. Współczynnik nakładania jest heurystyką: wspólny WebGL/canvas nie sumuje się liniowo, obce stosy sumują się prawie osobno. Milisekundy nie są budżetem kontraktowym. Kontrakt to progi performanceBudget. Ta liczba mówi tylko, czy próg wygląda na zagrożony.
+### accessibility
+Tier: strict. Baseline is locked on.
+- prefers-reduced-motion fallback przy każdym efekcie ruchu
+- kontrast tekstu na statycznym i na ruchomym tle
+- focus nie znika przy przejściu sekcji
+- interaktywne efekty mają nazwę dostępną i obsługę klawiatury, jeśli szablon tego wymaga
+- baseline nie da się wyłączyć
+### mobile policy
+simplified
+### i18n / language
+UI copy language: Polish. Page language tag: pl.
+
+## 6. PAGE STRUCTURE
+SECTION 1. hero
+Group: main. Status: must-have.
+Copy (use verbatim, do not embellish): (no copy provided — do not invent claims, names, prices, or metrics)
+Required elements: one heading region, the copy above, and the effect hosts listed below. No extra sections.
+
+EFFECT Liquid Distortion (liquid-distortion@1.0.0)
+Displace the image toward the pointer inside one radius. Release back to rest when the pointer leaves. Do not run a second post effect.
+Section: hero (type hero, group main, must-have).
+Priority: must. Intensity: standard. Trigger: in-view.
+Merged params (default → intensity preset → user): {"radius":180}.
+Marker attribute: data-effect="liquid-distortion".
+Marker comment: <!-- effect:liquid-distortion@1.0.0 -->.
+Reduced motion policy static: static-image.
+Fallback if no WebGL: static-image. If no JS: static-image. If slow network: static-image.
+Hint: Show the undistorted image. Do not substitute a CSS blur loop.
+Keyboard: none. Focus: none.
+Screen reader: Obraz ma mieć tekst alternatywny stanu spoczynkowego. Shader jest dekoracyjny..
+Contrast: may-reduce.
+Mobile policy simplified: Below 768px use the slow-network fallback. Do not run the full effect..
+Extend-existing integration: Not applicable. This is a new page..
+Budget override: none.
+
+EFFECT Spiral Gallery (spiral-gallery@1.0.0)
+Place images on one spiral path. Scroll rotates the path once. Provide a linear fallback list in the DOM for keyboard and screen readers.
+Section: hero (type hero, group main, must-have).
+Priority: must. Intensity: standard. Trigger: in-view.
+Merged params (default → intensity preset → user): {"direction":"cw"}.
+Marker attribute: data-effect="spiral-gallery".
+Marker comment: <!-- effect:spiral-gallery@1.0.0 -->.
+Reduced motion policy static: static-image.
+Fallback if no WebGL: css-only. If no JS: show-content. If slow network: lazy-load.
+Hint: The DOM list is the real gallery. The spiral is optional decoration.
+Keyboard: recommended. Focus: preserve.
+Screen reader: Każdy kadr ma własną nazwę. Spirala nie jest jedyną nawigacją..
+Contrast: none.
+Mobile policy simplified: Below 768px use the slow-network fallback. Do not run the full effect..
+Extend-existing integration: Not applicable. This is a new page..
+Budget override: none.
+
+SECTION 2. about
+Group: main. Status: must-have.
+Copy (use verbatim, do not embellish): (no copy provided — do not invent claims, names, prices, or metrics)
+Required elements: one heading region, the copy above, and the effect hosts listed below. No extra sections.
+
+Assigned effects: none.
+
+SECTION 4. contact
+Group: main. Status: must-have.
+Copy (use verbatim, do not embellish): (no copy provided — do not invent claims, names, prices, or metrics)
+Required elements: one heading region, the copy above, and the effect hosts listed below. No extra sections.
+
+Assigned effects: none.
+
+Nice-to-have sections moved to APPENDIX by an explicit user decision. They are not in the primary build.
+
+## 7. ASSET CHECKLIST
+- Liquid Distortion (liquid-distortion): image, webp or jpg, 1600px wide minimum, max 320 KB. Jeden kadr bez tekstu w obszarze ugięcia. Status: NOT YET PROVIDED.
+- Spiral Gallery (spiral-gallery): image, webp or jpg, 1600px wide minimum, max 180 KB. Seria 6–12 kadrów, wspólny krój. Status: NOT YET PROVIDED.
+- Liquid Distortion (liquid-distortion): image, webp or jpg, 1600px wide minimum, max 320 KB. Jeden kadr bez tekstu w obszarze ugięcia. Status: NOT YET PROVIDED.
+
+## 8. DO NOT
+### DO NOT — technical
+- Do not add a second WebGL context.
+- Do not import an animation library the effect template does not name.
+- Do not block first paint on effect code.
+### DO NOT — visual
+- Do not add colors, typefaces, or sections that are not listed.
+- Do not use purple gradients, glassmorphism blobs, or generic hero meshes.
+### DO NOT — behavioral
+- Do not autoplay sound.
+- Do not trap scroll.
+- Do not disable the accessibility baseline.
+
+## 9. ACCEPTANCE CRITERIA
+- id: AC-01
+  type: lighthouse
+  metric: LCP
+  threshold: "<2500ms"
+  scope: mobile-4G
+- id: AC-02
+  type: lighthouse
+  metric: CLS
+  threshold: "<0.1"
+  scope: mobile-4G
+- id: AC-03
+  type: rule
+  rule: "for each [data-effect], if prefers-reduced-motion, the effect is disabled and the documented fallback shows"
+- id: AC-04
+  type: presence
+  marker: data-effect="liquid-distortion"
+  comment: "effect:liquid-distortion@1.0.0"
+  required: true
+- id: AC-05
+  type: presence
+  marker: data-effect="spiral-gallery"
+  comment: "effect:spiral-gallery@1.0.0"
+  required: true
+- id: AC-06
+  type: manual
+  description: "Spiral Gallery runs at most 1 time, then stops"
+
+## 10. APPENDIX
+SECTION 3. gallery
+Group: main. Status: nice-to-have.
+Copy (use verbatim, do not embellish): Wymyśl
+Required elements: one heading region, the copy above, and the effect hosts listed below. No extra sections.
+
+EFFECT Liquid Distortion (liquid-distortion@1.0.0)
+Displace the image toward the pointer inside one radius. Release back to rest when the pointer leaves. Do not run a second post effect.
+Section: gallery (type gallery, group main, nice-to-have).
+Priority: must. Intensity: standard. Trigger: in-view.
+Merged params (default → intensity preset → user): {"radius":180}.
+Marker attribute: data-effect="liquid-distortion".
+Marker comment: <!-- effect:liquid-distortion@1.0.0 -->.
+Reduced motion policy static: static-image.
+Fallback if no WebGL: static-image. If no JS: static-image. If slow network: static-image.
+Hint: Show the undistorted image. Do not substitute a CSS blur loop.
+Keyboard: none. Focus: none.
+Screen reader: Obraz ma mieć tekst alternatywny stanu spoczynkowego. Shader jest dekoracyjny..
+Contrast: may-reduce.
+Mobile policy simplified: Below 768px use the slow-network fallback. Do not run the full effect..
+Extend-existing integration: Not applicable. This is a new page..
+Budget override: none.
