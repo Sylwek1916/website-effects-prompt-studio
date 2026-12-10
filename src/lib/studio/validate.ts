@@ -9,7 +9,7 @@ export type Finding = {
   section: string;
 };
 
-const RECIPES = new Set(["scroll-reveal", "czesci-samochodowe"]);
+const RECIPES = new Set(["scroll-reveal"]);
 
 function rows(project: Project) {
   return project.sections.flatMap((section) =>

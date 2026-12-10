@@ -1,6 +1,5 @@
 import { assetStatusLine, effectiveResolutions, resolutionText } from "./decisions";
 import { knownIssuesBlock, validateProject } from "./validate";
-import czesciV3 from "./czesci-v3.md?raw";
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
 import { skillBlock } from "./skills";
@@ -883,9 +882,6 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   if (project.combinationOrigin?.id === "scroll-reveal" && !edited) {
     prompt = applyScrollRevealPatch(prompt);
   }
-  if (project.combinationOrigin?.id === "czesci-samochodowe") {
-    prompt = czesciV3.endsWith("\n") ? czesciV3 : `${czesciV3}\n`;
-  }
   if (project.exportDespiteRisk) {
     const issues = knownIssuesBlock(validateProject(project).filter((item) => item.weight === "error"));
     if (issues) prompt += issues;
@@ -893,8 +889,7 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];
   let issued = prompt;
-  const lockedComplete = project.combinationOrigin?.id === "czesci-samochodowe";
-  if (tokenEstimate > tokenLimit && !lockedComplete) {
+  if (tokenEstimate > tokenLimit) {
     diagnostics.push({
       id: "soft:length",
       severity: "soft",
