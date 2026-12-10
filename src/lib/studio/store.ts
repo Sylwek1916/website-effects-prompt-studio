@@ -79,6 +79,8 @@ type StudioState = {
   acceptYanked: (effectId: string) => void;
   ackAssets: () => void;
   setResolution: (id: string, optionId: string) => void;
+  setAnswer: (patch: { email?: string }) => void;
+  setExportDespiteRisk: (value: boolean) => void;
   setAppendix: (value: boolean) => void;
   setTier: (tier: Tier) => void;
   setVariant: (variant: VariantId) => void;
@@ -120,6 +122,8 @@ function textTweak(before: Project, after: Project): boolean {
       yankedAccepted: project.yankedAccepted,
       assetAck: project.assetAck,
       resolutions: project.resolutions ?? {},
+      answers: project.answers ?? {},
+      exportDespiteRisk: Boolean(project.exportDespiteRisk),
       blockEdits: project.blockEdits,
       appendixNiceToHave: project.appendixNiceToHave,
     });
@@ -539,7 +543,9 @@ export const useStudio = create<StudioState>()(
           edit((project) => ({ ...project, yankedAccepted: { ...project.yankedAccepted, [effectId]: nowIso() } })),
         ackAssets: () => edit((project) => ({ ...project, assetAck: { ...project.assetAck, checklist: true } })),
         setResolution: (id, optionId) =>
-          edit((project) => ({ ...project, resolutions: { ...(project.resolutions ?? {}), [id]: optionId } })),
+          edit((project) => ({ ...project, resolutions: { ...(project.resolutions ?? {}), [id]: optionId }, exportDespiteRisk: false })),
+        setAnswer: (patch) => edit((project) => ({ ...project, answers: { ...(project.answers ?? {}), ...patch }, exportDespiteRisk: false })),
+        setExportDespiteRisk: (value) => edit((project) => ({ ...project, exportDespiteRisk: value })),
         setAppendix: (value) => edit((project) => ({ ...project, appendixNiceToHave: value })),
         setTier: (tier) => edit((project) => ({ ...project, tier })),
         setVariant: (variant) => edit((project) => ({ ...project, variant })),

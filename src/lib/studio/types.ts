@@ -264,6 +264,10 @@ export type Project = {
   yankedAccepted: Record<string, string>;
   /** Chosen alternative for each prompt gap. Missing id means the first alternative. */
   resolutions?: Record<string, string>;
+  /** Explicit answers the validator must not invent. */
+  answers?: { email?: string };
+  /** User chose to export even though V-* errors remain. */
+  exportDespiteRisk?: boolean;
   appendixNiceToHave: boolean;
   tier: Tier;
   variant: VariantId;

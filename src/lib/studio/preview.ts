@@ -116,9 +116,9 @@ const CSS = `
 
 export function previewDocument(model: PreviewModel): string {
   const sections = model.sections
-    .map((section) => {
+    .map((section, index) => {
       const effects = section.effects.map((id) => `<div class="fx fx-${id}" data-effect="${id}"></div>`).join("");
-      return `<section><p class="kicker">${escapeText(section.type)}</p><h2>${escapeText(section.copy)}</h2>${effects || `<p class="empty">Ta sekcja nie ma efektu w tym tierze.</p>`}</section>`;
+      return `<section><p class="kicker">${escapeText(section.type)}</p>${index === 0 ? `<h1>${escapeText(section.copy)}</h1>` : `<h2>${escapeText(section.copy)}</h2>`}${effects || `<p class="empty">Ta sekcja nie ma efektu w tym tierze.</p>`}</section>`;
     })
     .join("");
   return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${escapeText(model.name)}</title><style>:root{--accent:${model.accent}}${CSS}</style></head><body style="background:${model.background};color:${model.foreground}">${sections || `<p class="empty">Dodaj efekt, żeby zobaczyć podgląd.</p>`}</body></html>`;

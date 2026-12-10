@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Copy, ShieldCheck } from "lucide-react";
 import { compose, derive, diffLines, recommendTier } from "@/lib/studio/engine";
+import { auditPrompt, transferEstimate, validateProject } from "@/lib/studio/validate";
 import { resolveRecord } from "@/lib/studio/catalog";
 import { TIER_LABEL, VARIANT_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
@@ -34,6 +35,7 @@ export function PromptView({ project }: { project: Project }) {
   const setAppendix = useStudio((state) => state.setAppendix);
   const remember = useStudio((state) => state.remember);
   const setToast = useStudio((state) => state.setToast);
+  const setExportDespiteRisk = useStudio((state) => state.setExportDespiteRisk);
   const restoreHistory = useStudio((state) => state.restoreHistory);
   const result = useMemo(() => compose(project), [project]);
   const recommended = useMemo(() => recommendTier(project), [project]);
@@ -82,6 +84,7 @@ export function PromptView({ project }: { project: Project }) {
         </section>
       ) : null}
       <LivePreview project={project} />
+      <ValidationPanel project={project} />
       <div className="flex gap-2 overflow-x-auto">
         {(Object.keys(VARIANT_LABEL) as VariantId[]).map((variant) => (
           <button
@@ -98,7 +101,7 @@ export function PromptView({ project }: { project: Project }) {
           {blocked ? (
             <section className="rounded-2xl border border-accent bg-surface p-4 text-sm">
               <h2 className="font-medium text-fg">Kopiowanie wstrzymane</h2>
-              <p className="mt-1 text-muted">Najpierw to. Przycisk pod spodem nie jest zepsuty.</p>
+              <p className="mt-1 text-muted">Najpierw raport walidacji. Przycisk pod spodem nie jest zepsuty. Możesz też świadomie wyeksportować mimo błędów.</p>
               <ul className="mt-3 flex flex-col gap-3">
                 {result.blocking.map((item) => (
                   <li key={item.id}>
@@ -143,6 +146,7 @@ export function PromptView({ project }: { project: Project }) {
               {lines.length} linii · {result.prompt.length} znaków
             </p>
           </section>
+          <RiskExport project={project} blocked={blocked} onChange={setExportDespiteRisk} />
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">
             <Btn data-testid="copy-prompt" disabled={blocked} onClick={() => void copy(result.prompt, "Prompt")}>
               <Copy className="size-4" />
@@ -378,5 +382,80 @@ function DiffBlocks({ left, right }: { left: string; right: string }) {
       ))}
       {lines.length > shown.length ? <div className="text-muted">… {lines.length - shown.length} linii więcej</div> : null}
     </pre>
+  );
+}
+
+function ValidationPanel({ project }: { project: Project }) {
+  const findings = useMemo(() => validateProject(project), [project]);
+  const estimate = useMemo(() => transferEstimate(project), [project]);
+  const [tab, setTab] = useState<"error" | "warning" | "info">("error");
+  const [pasted, setPasted] = useState("");
+  const [audited, setAudited] = useState<ReturnType<typeof auditPrompt> | null>(null);
+  const ratio = Math.min(160, Math.round((estimate.total / Math.max(1, estimate.budget)) * 100));
+  const tone = ratio > 100 ? "bg-accent" : ratio > 80 ? "bg-accent/70" : "bg-fg";
+  const visible = findings.filter((item) => item.weight === tab);
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-4">
+      <h2 className="text-sm font-medium text-fg">Walidacja przed eksportem</h2>
+      <p className="mt-1 text-sm text-muted">Błędy blokują kopiowanie. Ostrzeżenia zostają w raporcie. Kreator nie wybiera za ciebie adresu ani przedmiotu.</p>
+      <div className="mt-3">
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span>Transfer · szacunek ±30%</span>
+          <span>
+            {estimate.total} / {estimate.budget} KB
+          </span>
+        </div>
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg">
+          <div className={`h-full ${tone}`} style={{ width: `${Math.min(ratio, 100)}%` }} />
+        </div>
+        <p className="mt-2 text-xs text-faint">
+          Pliki {estimate.images} KB · JS {estimate.js} KB · HTML {estimate.html} KB · CSS {estimate.css} KB · requesty {estimate.requests}. To nie jest pomiar LCP ani CLS.
+        </p>
+      </div>
+      <div className="mt-3 flex gap-2">
+        {(["error", "warning", "info"] as const).map((weight) => (
+          <button key={weight} type="button" className={`min-h-11 rounded-lg px-3 text-sm ${tab === weight ? "bg-accent text-accent-ink" : "text-muted"}`} onClick={() => setTab(weight)}>
+            {weight === "error" ? "Błędy" : weight === "warning" ? "Ostrzeżenia" : "Info"} {findings.filter((item) => item.weight === weight).length}
+          </button>
+        ))}
+      </div>
+      <ul className="mt-3 flex flex-col gap-3">
+        {visible.length === 0 ? <li className="text-sm text-muted">Nic w tej zakładce.</li> : null}
+        {visible.map((item) => (
+          <li key={item.id}>
+            <p className="text-sm text-fg">
+              {item.id} · {item.section}
+            </p>
+            <p className="text-sm text-muted">{item.message}</p>
+            <p className="text-sm text-faint">{item.suggestion}</p>
+          </li>
+        ))}
+      </ul>
+      <h3 className="mt-4 text-sm font-medium">Audyt wklejonego promptu</h3>
+      <textarea className="mt-2 min-h-28 w-full rounded-lg border border-line bg-bg p-3 text-sm" value={pasted} onChange={(event) => setPasted(event.target.value)} placeholder="Wklej istniejący prompt" />
+      <Btn className="mt-2" variant="ghost" onClick={() => setAudited(auditPrompt(pasted))}>
+        Sprawdź prompt
+      </Btn>
+      {audited ? (
+        <ul className="mt-3 flex flex-col gap-2">
+          {audited.length === 0 ? <li className="text-sm text-muted">Brak kodów V-* w tym tekście.</li> : null}
+          {audited.map((item) => (
+            <li key={item.id} className="text-sm text-muted">
+              <span className="text-fg">{item.id}</span> {item.message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function RiskExport({ project, blocked, onChange }: { project: Project; blocked: boolean; onChange: (value: boolean) => void }) {
+  if (!blocked && !project.exportDespiteRisk) return null;
+  return (
+    <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
+      <input type="checkbox" checked={Boolean(project.exportDespiteRisk)} onChange={(event) => onChange(event.target.checked)} />
+      Rozumiem ryzyko. Eksport dopisze sekcję KNOWN ISSUES.
+    </label>
   );
 }

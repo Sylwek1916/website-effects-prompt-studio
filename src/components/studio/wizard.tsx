@@ -809,6 +809,7 @@ export function StructureView({ project }: { project: Project }) {
 
 export function Resolutions({ project }: { project: Project }) {
   const setResolution = useStudio((state) => state.setResolution);
+  const setAnswer = useStudio((state) => state.setAnswer);
   const decisions = useMemo(() => applicableDecisions(project), [project]);
   if (decisions.length === 0) return null;
   return (
@@ -835,6 +836,11 @@ export function Resolutions({ project }: { project: Project }) {
                   {option.label}
                 </button>
               ))}
+              {decision.id === "contact" && selected === "mailto" ? (
+                <Field label="Adres e-mail" hint="Trafia do mailto. Puste pole zostawia błąd V-COPY-01.">
+                  <input className={control} value={project.answers?.email ?? ""} onChange={(event) => setAnswer({ email: event.target.value })} />
+                </Field>
+              ) : null}
             </fieldset>
           );
         })}

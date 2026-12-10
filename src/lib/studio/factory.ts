@@ -107,6 +107,8 @@ function blankProject(mode: Mode, name: string): Project {
     assetAck: {},
     yankedAccepted: {},
     resolutions: {},
+    answers: {},
+    exportDespiteRisk: false,
     appendixNiceToHave: false,
     tier: 1,
     variant: "standard",

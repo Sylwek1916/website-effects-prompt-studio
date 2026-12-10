@@ -3,6 +3,7 @@ import { applyMigration, checkFeedback, compose, diffLines, migrationProposal, p
 import { createMigrationSample, createProject, parseProject } from "./factory";
 import { resolveRecord, STARTERS } from "./catalog";
 import { previewDocument, previewModel, sanitizePreview, decodeShare, encodeShare } from "./preview";
+import { auditPrompt } from "./validate";
 
 const abc = sha256("abc");
 if (abc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
@@ -121,8 +122,17 @@ if (!freshReveal.brief.goal.trim()) {
 
 const reveal = createProject("from-combination", "product-reveal");
 reveal.brief.goal = "Cel";
-if (compose(reveal).blocking.length > 0) {
-  throw new Error(`product reveal should copy after a goal, blocked: ${compose(reveal).blocking.map((item) => item.id).join(", ")}`);
+const revealBlocked = compose(reveal);
+for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-ASSET-01", "V-COPY-01", "V-COPY-02", "V-A11Y-01", "V-MOTION-01"]) {
+  if (!revealBlocked.blocking.some((item) => item.id === id)) {
+    throw new Error(`product reveal should block on ${id}, got ${revealBlocked.blocking.map((item) => item.id).join(", ")}`);
+  }
+}
+reveal.exportDespiteRisk = true;
+const despite = compose(reveal);
+if (despite.blocking.some((item) => item.id.startsWith("V-"))) throw new Error("accepted risk should release V-* blocks");
+if (!despite.prompt.includes("## KNOWN ISSUES") || !despite.prompt.includes("V-WEBGL-01")) {
+  throw new Error("export despite errors should list known issues");
 }
 
 const extend = createProject("extend-existing");
@@ -383,17 +393,64 @@ if (acs.length !== 16) throw new Error(`scroll reveal needs 16 acceptance checks
 const parts = createProject("from-combination", "product-reveal");
 parts.brief.goal = "Cel";
 const partsDoc = compose(parts);
-if (partsDoc.blocking.length > 0) throw new Error(`product reveal with resolutions should stay copyable`);
 if (!partsDoc.prompt.includes("### resolutions")) throw new Error("prompt should include the chosen resolutions");
 if (!partsDoc.prompt.includes("creates no WebGL context")) throw new Error("two WebGL claims should resolve to one context");
 if (!partsDoc.prompt.includes('data-placeholder="true"')) throw new Error("missing assets should name a placeholder");
 if (!partsDoc.prompt.includes("Never use Part 1")) throw new Error("exploded labels should stay Polish");
 if (partsDoc.prompt.includes("NOT YET PROVIDED")) throw new Error("asset status should follow the resolution");
 const beforeChoice = partsDoc.promptHash;
-parts.resolutions = { ...(parts.resolutions ?? {}), "exploded-subject": "brake" };
+parts.resolutions = {
+  webgl: "venom-css",
+  transfer: "cap",
+  assets: "placeholder",
+  contact: "form",
+  "exploded-subject": "brake",
+  "explode-motion": "one-shot",
+  contrast: "scrim",
+  tokens: "sharp",
+};
 const brakeDoc = compose(parts);
+if (brakeDoc.blocking.length > 0) throw new Error(`answered product reveal should copy, blocked: ${brakeDoc.blocking.map((item) => item.id).join(", ")}`);
 if (brakeDoc.promptHash === beforeChoice) throw new Error("a different alternative should change the hash");
 if (!brakeDoc.prompt.includes("okładzina")) throw new Error("brake alternative should name the Polish layers");
+
+const pair = createProject("full-page");
+pair.brief.goal = "Cel";
+pair.sections[0].content = "Widok";
+pair.sections[0].effects = [
+  { instanceId: "a", effectId: "exploded-view", effectVersion: "1.0.0", priority: "must", intensity: "standard", trigger: "scroll", params: {}, budgetOverride: null },
+  { instanceId: "b", effectId: "liquid-distortion", effectVersion: "1.0.0", priority: "must", intensity: "subtle", trigger: "scroll", params: {}, budgetOverride: null },
+];
+if (!compose(pair).blocking.some((item) => item.id === "V-WEBGL-01")) throw new Error("two WebGL effects should block export");
+const again = compose(pair);
+if (again.promptHash !== compose(pair).promptHash) throw new Error("the same choices must keep the same hash");
+
+const v1 = `
+Page language: pl.
+exploded-view
+maxTotalTransferKB: 900
+max 500 KB
+max 200 KB
+{"panels":4}
+Stack: three.js, one WebGL context.
+Stack: one WebGL2 context on a real button.
+Do not add a second WebGL context.
+CSS only. No accordion library.
+Status: NOT YET PROVIDED.
+static-image
+Do not invent part names. If none were given, use Part 1, Part 2.
+Contrast: may-reduce
+Tier: strict. Baseline is locked on.
+Scrub the explode amount with scroll progress, one shot, then hold the assembled state.
+SECTION 1. cta
+Zapytaj, której części szukasz.
+type scale: 1.25
+spacing: 8px grid
+`;
+const audited = auditPrompt(v1);
+for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-ASSET-01", "V-COPY-01", "V-COPY-02", "V-I18N-01", "V-A11Y-01", "V-MOTION-01", "V-TOKEN-01"]) {
+  if (!audited.some((item) => item.id === id)) throw new Error(`audit missed ${id}`);
+}
 
 const partsPage = createProject("from-combination", "czesci-samochodowe");
 partsPage.brief.goal = "Cel";

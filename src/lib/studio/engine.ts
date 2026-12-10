@@ -1,4 +1,5 @@
 import { assetStatusLine, effectiveResolutions, resolutionText } from "./decisions";
+import { knownIssuesBlock, validateProject } from "./validate";
 import czesciV3 from "./czesci-v3.md?raw";
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
@@ -650,6 +651,7 @@ function buildSnapshot(project: Project, tier: Tier, variant: VariantId, main: S
     assetAck: project.assetAck,
     yankedAccepted: project.yankedAccepted,
     resolutions: effectiveResolutions(project),
+    exportDespiteRisk: Boolean(project.exportDespiteRisk),
     blockEdits: edits,
     effectVersions: versions,
   };
@@ -663,6 +665,16 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   const rows = liveEffects([...derived.main, ...derived.appendix]);
   const budget = aggregateBudget(rows);
   const diagnostics = collectDiagnostics(project, derived.main, derived.appendix, budget);
+  for (const finding of validateProject(project)) {
+    if (diagnostics.some((item) => item.id === finding.id)) continue;
+    diagnostics.push({
+      id: finding.id,
+      severity: finding.weight === "error" ? "hard" : "info",
+      message: `${finding.id}. ${finding.message}`,
+      suggestion: finding.suggestion,
+      elevated: false,
+    });
+  }
   const assets: AssetGap[] = [];
   for (const row of rows) {
     row.record.assetRequirements.forEach((asset, index) => {
@@ -874,6 +886,10 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   if (project.combinationOrigin?.id === "czesci-samochodowe") {
     prompt = czesciV3.endsWith("\n") ? czesciV3 : `${czesciV3}\n`;
   }
+  if (project.exportDespiteRisk) {
+    const issues = knownIssuesBlock(validateProject(project).filter((item) => item.weight === "error"));
+    if (issues) prompt += issues;
+  }
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];
   let issued = prompt;
@@ -894,6 +910,7 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
     );
   }
   const blocking = diagnostics.filter((item) => {
+    if (project.exportDespiteRisk && item.id.startsWith("V-")) return false;
     if (item.severity === "hard") return true;
     if (item.severity === "soft" && !project.softAccepted[item.id]) return true;
     return false;

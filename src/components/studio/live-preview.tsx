@@ -33,13 +33,24 @@ export function LivePreview({ project }: { project: Project }) {
   }, [model, ready]);
 
   const download = () => {
-    const blob = new Blob([previewDocument(model)], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${project.metadata.name.replace(/[^\w\dąćęłńóśźżĄĆĘŁŃÓŚŹŻ -]+/g, "").trim() || "podglad"}.html`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const save = (html: string, name: string) => {
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
+      URL.revokeObjectURL(url);
+    };
+    if (project.combinationOrigin?.id === "czesci-samochodowe") {
+      void fetch("/czesci.html")
+        .then((response) => response.text())
+        .then((html) => save(html, "index.html"))
+        .catch(() => save(previewDocument(model), "index.html"));
+      return;
+    }
+    const safe = project.metadata.name.replace(/[^\w\dąćęłńóśźżĄĆĘŁŃÓŚŹŻ -]+/g, "").trim() || "index";
+    save(previewDocument(model), `${safe}.html`);
   };
 
   const share = async () => {
