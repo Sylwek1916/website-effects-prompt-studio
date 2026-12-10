@@ -1,3 +1,4 @@
+import { effectiveResolutions } from "./decisions";
 import { resolveRecord } from "./catalog";
 import type { Project } from "./types";
 
@@ -20,13 +21,18 @@ function rows(project: Project) {
   );
 }
 
-function picked(project: Project, id: string) {
-  const value = project.resolutions?.[id];
+function chosen(project: Project, id: string) {
+  const value = effectiveResolutions(project)[id];
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function declaresWebGL(record: { tech: string[]; skill: { stack: string } }) {
-  return record.tech.includes("webgl") || record.tech.includes("threejs") || /webgl/i.test(record.skill.stack);
+function countsAsWebGL(row: { record: { id: string; tech: string[]; skill: { stack: string } } }, choice: string | null) {
+  if (choice === "venom-css" || choice === "drop-venom") {
+    if (row.record.id === "venom-button") return false;
+  }
+  if (choice === "drop-exploded" && row.record.id === "exploded-view") return false;
+  if (row.record.tech.includes("webgl") || row.record.tech.includes("threejs")) return true;
+  return row.record.id === "venom-button" && /webgl/i.test(row.record.skill.stack);
 }
 
 export type BudgetEstimate = {
@@ -70,11 +76,21 @@ export function transferEstimate(project: Project): BudgetEstimate {
       imageCount += copies;
     }
   }
-  const js = live.reduce((sum, row) => sum + jsFor(row.record), 0);
+  const plan = chosen(project, "transfer");
+  const jsPlan = chosen(project, "js-budget");
+  let js = live.reduce((sum, row) => sum + jsFor(row.record), 0);
+  if (jsPlan === "no-three") js = live.reduce((sum, row) => sum + (row.record.tech.includes("threejs") ? 0 : jsFor(row.record)), 0);
   const html = 14;
   const css = 4;
-  const budget = project.globalConstraints.performanceBudget.maxTotalTransferKB;
-  const total = images + js + html + css;
+  let budget = project.globalConstraints.performanceBudget.maxTotalTransferKB;
+  let imagesUsed = images;
+  if (plan === "cap") imagesUsed = Math.min(images, Math.max(120, budget - 200));
+  if (plan === "one-still") {
+    const withFiles = live.filter((row) => row.record.assetRequirements.length > 0).length;
+    imagesUsed = Math.min(images, Math.max(1, withFiles) * 200);
+  }
+  if (plan === "raise") budget = images + 200;
+  const total = imagesUsed + js + html + css;
   const percent = Math.round((total / Math.max(1, budget)) * 100);
   return {
     images,
@@ -86,7 +102,7 @@ export function transferEstimate(project: Project): BudgetEstimate {
     percent,
     requests: imageCount + 3,
     domNodes: 120 + 40 * live.length,
-    lcpMs: Math.round(images * 0.8 + 400),
+    lcpMs: Math.round(imagesUsed * 0.8 + 400),
     cls: Number((0.02 + 0.01 * imageCount).toFixed(2)),
     tone: budgetTone(percent),
   };
@@ -100,8 +116,9 @@ export function validateProject(project: Project): Finding[] {
     if (!findings.some((item) => item.id === finding.id)) findings.push(finding);
   };
   const copy = live.map((row) => row.section.content).join("\n");
-  const webgl = live.filter((row) => declaresWebGL(row.record));
-  if (webgl.length > 1 && !picked(project, "webgl")) {
+  const webglChoice = chosen(project, "webgl");
+  const webgl = live.filter((row) => countsAsWebGL(row, webglChoice));
+  if (webgl.length > 1) {
     push({
       id: "V-WEBGL-01",
       weight: "error",
@@ -122,7 +139,7 @@ export function validateProject(project: Project): Finding[] {
     });
   }
   const estimate = transferEstimate(project);
-  if (estimate.total > estimate.budget && !picked(project, "transfer")) {
+  if (estimate.total > estimate.budget) {
     push({
       id: "V-BUDGET-01",
       weight: "error",
@@ -131,7 +148,8 @@ export function validateProject(project: Project): Finding[] {
       suggestion: `Przekroczono budżet transferu o ${estimate.total - estimate.budget} KB. Zmniejsz assety lub usuń efekt.`,
     });
   }
-  if (estimate.js > project.globalConstraints.performanceBudget.maxJSBundleKB && !picked(project, "js-budget")) {
+  const jsChoice = chosen(project, "js-budget");
+  if (estimate.js > project.globalConstraints.performanceBudget.maxJSBundleKB && jsChoice !== "fit" && jsChoice !== "raise" && jsChoice !== "no-three") {
     push({
       id: "V-BUDGET-02",
       weight: "warning",
@@ -141,7 +159,7 @@ export function validateProject(project: Project): Finding[] {
     });
   }
   const needsFile = live.some((row) => row.record.assetRequirements.length > 0);
-  if (needsFile && !project.assetAck.checklist && !picked(project, "assets")) {
+  if (needsFile && !project.assetAck.checklist && !chosen(project, "assets")) {
     push({
       id: "V-ASSET-01",
       weight: "error",
@@ -151,8 +169,8 @@ export function validateProject(project: Project): Finding[] {
     });
   }
   const wantsStill = live.some((row) => row.record.fallbackStrategy.reducedMotion === "static-image" || row.record.fallbackStrategy.noWebGL === "static-image");
-  const assetChoice = picked(project, "assets");
-  if (wantsStill && !project.assetAck.checklist && assetChoice !== "placeholder" && assetChoice !== "css-only") {
+  const assetChoice = chosen(project, "assets");
+  if (wantsStill && !project.assetAck.checklist && assetChoice !== "placeholder" && assetChoice !== "css-only" && assetChoice !== "stop") {
     push({
       id: "V-ASSET-02",
       weight: "error",
@@ -170,7 +188,7 @@ export function validateProject(project: Project): Finding[] {
     });
   }
   const asksContact = live.some((row) => row.section.type === "cta" || row.section.type === "contact" || row.record.id === "venom-button");
-  const contact = picked(project, "contact");
+  const contact = chosen(project, "contact");
   const email = project.answers?.email?.trim() ?? "";
   if (asksContact && !contact) {
     push({
@@ -181,7 +199,7 @@ export function validateProject(project: Project): Finding[] {
       suggestion: "CTA nie ma celu. Podaj e-mail, URL lub telefon.",
     });
   }
-  if (contact === "mailto" && !email) {
+  if ((contact === "mailto" || contact === "tel") && !email) {
     push({
       id: "V-COPY-01",
       weight: "error",
@@ -190,7 +208,7 @@ export function validateProject(project: Project): Finding[] {
       suggestion: "Wpisz adres albo zmień cel na formularz bez wysyłki.",
     });
   }
-  if (live.some((row) => row.record.id === "exploded-view") && !picked(project, "exploded-subject")) {
+  if (live.some((row) => row.record.id === "exploded-view") && !chosen(project, "exploded-subject")) {
     push({
       id: "V-COPY-02",
       weight: "error",
@@ -219,7 +237,7 @@ export function validateProject(project: Project): Finding[] {
   }
   const strict = project.globalConstraints.accessibilityBaseline.tier === "strict";
   const riskyContrast = live.some((row) => row.record.a11y.contrastImpact === "may-reduce" || row.record.a11y.contrastImpact === "significantly-reduces");
-  if (strict && riskyContrast && !picked(project, "contrast")) {
+  if (strict && riskyContrast && !chosen(project, "contrast")) {
     push({
       id: "V-A11Y-01",
       weight: "error",
@@ -246,7 +264,7 @@ export function validateProject(project: Project): Finding[] {
       suggestion: "Każdy efekt ruchu musi mieć politykę reduced-motion.",
     });
   }
-  if (live.some((row) => row.record.id === "exploded-view") && !picked(project, "explode-motion")) {
+  if (live.some((row) => row.record.id === "exploded-view") && !chosen(project, "explode-motion")) {
     push({
       id: "V-MOTION-01",
       weight: "error",
@@ -255,7 +273,7 @@ export function validateProject(project: Project): Finding[] {
       suggestion: "Wybierz jeden tryb: jeden przebieg albo scroll w obie strony.",
     });
   }
-  if (!project.designTokens.scale.trim() || !project.designTokens.spacingScale.trim() || !picked(project, "tokens")) {
+  if (!project.designTokens.scale.trim() || !project.designTokens.spacingScale.trim() || !chosen(project, "tokens")) {
     push({
       id: "V-TOKEN-01",
       weight: "warning",

@@ -836,8 +836,8 @@ export function Resolutions({ project }: { project: Project }) {
                   {option.label}
                 </button>
               ))}
-              {decision.id === "contact" && selected === "mailto" ? (
-                <Field label="Adres e-mail" hint="Trafia do mailto. Puste pole zostawia błąd V-COPY-01.">
+              {decision.id === "contact" && (selected === "mailto" || selected === "tel") ? (
+                <Field label={selected === "tel" ? "Numer telefonu" : "Adres e-mail"} hint="Puste pole zostawia błąd V-COPY-01.">
                   <input className={control} value={project.answers?.email ?? ""} onChange={(event) => setAnswer({ email: event.target.value })} />
                 </Field>
               ) : null}

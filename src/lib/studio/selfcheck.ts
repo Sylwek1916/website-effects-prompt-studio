@@ -123,17 +123,14 @@ if (!freshReveal.brief.goal.trim()) {
 
 const reveal = createProject("from-combination", "product-reveal");
 reveal.brief.goal = "Cel";
-const revealBlocked = compose(reveal);
+const revealDoc = compose(reveal);
 for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-ASSET-01", "V-COPY-01", "V-COPY-02", "V-A11Y-01", "V-MOTION-01"]) {
-  if (!revealBlocked.blocking.some((item) => item.id === id)) {
-    throw new Error(`product reveal should block on ${id}, got ${revealBlocked.blocking.map((item) => item.id).join(", ")}`);
+  if (revealDoc.blocking.some((item) => item.id === id)) {
+    throw new Error(`a default already written into the prompt must not block on ${id}`);
   }
 }
-reveal.exportDespiteRisk = true;
-const despite = compose(reveal);
-if (despite.blocking.some((item) => item.id.startsWith("V-"))) throw new Error("accepted risk should release V-* blocks");
-if (!despite.prompt.includes("## KNOWN ISSUES") || !despite.prompt.includes("V-WEBGL-01")) {
-  throw new Error("export despite errors should list known issues");
+if (revealDoc.blocking.length > 0) {
+  throw new Error(`product reveal defaults should copy, blocked: ${revealDoc.blocking.map((item) => item.id).join(", ")}`);
 }
 
 const extend = createProject("extend-existing");
@@ -457,14 +454,25 @@ const stress = createProject("from-combination", "product-reveal");
 stress.brief.goal = "Cel";
 stress.sections[0].content = `${stress.sections[0].content} Part 1 placeholder`;
 const stressDoc = compose(stress);
-for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-COPY-01", "V-ASSET-01", "V-I18N-01", "V-A11Y-01"]) {
-  if (!stressDoc.blocking.some((item) => item.id === id)) {
-    throw new Error(`stress export should block on ${id}`);
-  }
+if (!stressDoc.blocking.some((item) => item.id === "V-I18N-01")) throw new Error("English placeholders must still block");
+for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-COPY-01", "V-ASSET-01", "V-A11Y-01"]) {
+  if (stressDoc.blocking.some((item) => item.id === id)) throw new Error(`resolved default still blocked ${id}`);
 }
 const estimate = transferEstimate(stress);
-if (estimate.total < 1350 || estimate.tone !== "red") {
-  throw new Error(`transfer of ${estimate.total} KB should be red above 1350`);
+if (estimate.tone === "red") throw new Error(`capped transfer should not be red, got ${estimate.total}/${estimate.budget}`);
+const tight = createProject("full-page");
+tight.brief.goal = "Cel";
+tight.sections[0].content = "Widok";
+tight.sections[0].effects = [
+  { instanceId: "a", effectId: "exploded-view", effectVersion: "1.0.0", priority: "must", intensity: "standard", trigger: "scroll", params: {}, budgetOverride: null },
+];
+tight.globalConstraints = {
+  ...tight.globalConstraints,
+  performanceBudget: { ...tight.globalConstraints.performanceBudget, maxTotalTransferKB: 80 },
+};
+const tightEstimate = transferEstimate(tight);
+if (tightEstimate.tone !== "red" || !compose(tight).blocking.some((item) => item.id === "V-BUDGET-01")) {
+  throw new Error(`a cap that still exceeds 80 KB should stay red, got ${tightEstimate.total}`);
 }
 const hashes = Array.from({ length: 10 }, () => compose(stress).promptHash);
 if (new Set(hashes).size !== 1) throw new Error("ten identical exports must share one hash");
@@ -476,6 +484,12 @@ const particlePage = createProject("from-combination", "fluid-portrait");
 particlePage.brief.goal = "Cel";
 if (!compose(particlePage).blocking.some((item) => item.id === "V-WEBGL-01")) {
   throw new Error("particles must block on two WebGL contexts");
+}
+particlePage.exportDespiteRisk = true;
+const despite = compose(particlePage);
+if (despite.blocking.some((item) => item.id.startsWith("V-"))) throw new Error("accepted risk should release V-* blocks");
+if (!despite.prompt.includes("## KNOWN ISSUES") || !despite.prompt.includes("V-WEBGL-01")) {
+  throw new Error("export despite errors should list known issues");
 }
 if (!riskWordOk("RYZYKO") || riskWordOk("ryzyko") || riskWordOk("RYZYKO ")) throw new Error("only the exact word RYZYKO unlocks export");
 const packed = unpackWizard(packWizard(stress, "prompt"));

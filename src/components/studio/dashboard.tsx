@@ -351,8 +351,8 @@ function StarterList({ onUse }: { onUse: (id: string) => void }) {
             <p className="text-lg font-semibold text-fg">{starter.title}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">{combo.description}</p>
             {combo.blocked ? <p className="mt-2 text-sm text-fg">{combo.blockedMessage}</p> : null}
-            <Btn className="mt-4" variant="ghost" disabled={Boolean(combo.blocked)} onClick={() => onUse(combo.id)}>
-              {combo.blocked ? "Zablokowany" : "Użyj"}
+            <Btn className="mt-4" variant="ghost" onClick={() => onUse(combo.id)}>
+              {combo.blocked ? "Otwórz i popraw" : "Użyj"}
             </Btn>
           </li>
         );
