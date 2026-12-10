@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Części samochodowe — hamulce, filtry, oleje, zawieszenie</title>
+  <meta name="description" content="Sklep z częściami samochodowymi: hamulce, filtry, oleje, zawieszenie. Zapytaj o konkretną część.">
+  <meta name="theme-color" content="#0c0c0c">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0c0c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ff6b35' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #0c0c0c;
+      --fg: #f3f3f3;
+      --primary: #f3f3f3;
+      --secondary: #a3a3a3;
+      --accent: #ff6b35;
+      --surface: #1a1a1a;
+      --border-color: #262626;
+      --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-base: 16px;
+      --font-scale: 1.25;
+      --fs-h1: 3.052rem;
+      --fs-h2: 2.441rem;
+      --fs-h3: 1.953rem;
+      --fs-body: 1rem;
+      --fs-small: 0.8rem;
+      --weight-regular: 500;
+      --weight-bold: 600;
+      --lh-tight: 1.15;
+      --lh-body: 1.5;
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --space-4: 32px;
+      --space-5: 48px;
+      --space-6: 64px;
+      --space-7: 96px;
+      --space-8: 128px;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --border: 1px solid var(--border-color);
+      --focus-width: 2px;
+      --focus-offset: 2px;
+      --focus-color: var(--accent);
+      --dur: 220ms;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --max-width: 1200px;
+      --gutter: var(--space-3);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-body);
+      font-size: var(--font-base);
+      font-weight: var(--weight-regular);
+      line-height: var(--lh-body);
+    }
+    h1, h2, h3 {
+      font-family: var(--font-heading);
+      font-weight: var(--weight-bold);
+      line-height: var(--lh-tight);
+      margin: 0;
+    }
+    h1 { font-size: var(--fs-h1); }
+    h2 { font-size: var(--fs-h2); }
+    h3 { font-size: var(--fs-h3); }
+    :focus-visible {
+      outline: var(--focus-width) solid var(--focus-color);
+      outline-offset: var(--focus-offset);
+    }
+    .site-header, .site-footer, section {
+      width: min(100% - (var(--gutter) * 2), var(--max-width));
+      margin-inline: auto;
+    }
+    .site-header { padding-block: var(--space-3); }
+    .brand {
+      color: var(--fg);
+      font-weight: var(--weight-bold);
+      font-size: var(--fs-body);
+      text-decoration: none;
+    }
+    section { padding-block: var(--space-6); }
+    .exploded-view__figure { margin: var(--space-4) 0 0; }
+    .exploded-view__figure svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+    }
+    figcaption { color: var(--secondary); font-size: var(--fs-small); margin-top: var(--space-2); }
+    .exploded-view__subtitle { margin-top: var(--space-4); }
+    .exploded-view__layers { margin: var(--space-2) 0 0; padding-left: var(--space-3); }
+    .image-accordion__panels {
+      display: flex;
+      gap: 0;
+      margin: var(--space-4) 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .image-accordion__panel {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: var(--border);
+    }
+    .image-accordion__trigger {
+      width: 100%;
+      min-height: 44px;
+      padding: var(--space-2);
+      border: 0;
+      background: var(--bg);
+      color: var(--fg);
+      text-align: left;
+      cursor: pointer;
+    }
+    .image-accordion__content { display: none; padding: 0 var(--space-2) var(--space-2); }
+    .image-accordion__content p { margin: 0; }
+    .image-accordion__panel.is-open .image-accordion__content { display: block; }
+    .venom-button__control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      margin-top: var(--space-4);
+      padding: var(--space-2) var(--space-4);
+      border: var(--border);
+      border-color: var(--accent);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--fg);
+      font-weight: var(--weight-bold);
+      text-decoration: none;
+    }
+    .site-footer {
+      padding-block: var(--space-5);
+      color: var(--secondary);
+      font-size: var(--fs-small);
+    }
+    .site-footer a { color: var(--secondary); }
+    @media (hover: hover) and (pointer: fine) {
+      .brand:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+      .image-accordion__panel { flex: 1; transition: flex var(--dur) var(--ease); }
+      .image-accordion__panel.is-open { flex: 3; }
+      .venom-button__control:hover { background: var(--accent); color: var(--bg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none; animation: none; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .venom-button__control:active { transform: translateY(1px); }
+    }
+    @media (max-width: 767px) {
+      .image-accordion__panels { flex-direction: column; }
+      .image-accordion__panel,
+      .image-accordion__panel.is-open { flex: none; }
+      .image-accordion__content { display: block; }
+      .venom-button__control { width: 100%; }
+    }
+    @media (max-width: 479px) {
+      .exploded-view__layers { padding-left: var(--space-3); }
+    }
+  </style>
+</head>
+<body id="top">
+<header class="site-header">
+  <a href="#top" class="brand">Części samochodowe</a>
+</header>
+<section id="hero" aria-labelledby="hero-title">
+  <!-- effect:exploded-view@1.0.0 -->
+  <div data-effect="exploded-view" class="exploded-view">
+    <h1 id="hero-title">Klocki, filtry i zawieszenie. Jedna część, jedno zdjęcie. Bez wymyślonej oceny.</h1>
+
+    <figure class="exploded-view__figure">
+      <svg viewBox="0 0 800 800" role="img" aria-labelledby="hero-svg-title" xmlns="http://www.w3.org/2000/svg" width="100%" height="auto">
+        <title id="hero-svg-title">Schematyczne przedstawienie zestawu klocków hamulcowych — widok złożony</title>
+        <desc>Pięć elementów zestawu hamulcowego: tarcza, klocek, zacisk, prowadnica i śruba mocująca.</desc>
+        <rect width="800" height="800" fill="#0c0c0c"/>
+        <!-- tarcza hamulcowa -->
+        <circle cx="400" cy="380" r="240" fill="#1a1a1a" stroke="#a3a3a3" stroke-width="2"/>
+        <circle cx="400" cy="380" r="60" fill="#0c0c0c" stroke="#a3a3a3" stroke-width="2"/>
+        <!-- klocek hamulcowy -->
+        <rect x="250" y="180" width="300" height="70" rx="6" fill="#262626" stroke="#ff6b35" stroke-width="2"/>
+        <!-- zacisk -->
+        <path d="M220 250 Q220 200 270 200 L530 200 Q580 200 580 250 L580 480 Q580 530 530 530 L470 530 L470 430 L330 430 L330 530 L270 530 Q220 530 220 480 Z" fill="#1a1a1a" stroke="#f3f3f3" stroke-width="2"/>
+        <!-- prowadnica -->
+        <line x1="260" y1="620" x2="540" y2="620" stroke="#a3a3a3" stroke-width="6" stroke-linecap="round"/>
+        <!-- śruba mocująca -->
+        <circle cx="400" cy="690" r="22" fill="#0c0c0c" stroke="#ff6b35" stroke-width="3"/>
+      </svg>
+      <figcaption>Schematyczny widok złożony zestawu klocków hamulcowych.</figcaption>
+    </figure>
+
+    <h2 class="exploded-view__subtitle">Elementy zestawu</h2>
+    <ol class="exploded-view__layers">
+      <li>Tarcza hamulcowa</li>
+      <li>Klocek hamulcowy</li>
+      <li>Zacisk</li>
+      <li>Prowadnica</li>
+      <li>Śruba mocująca</li>
+    </ol>
+  </div>
+</section>
+<section id="gallery" aria-labelledby="gallery-title">
+  <!-- effect:image-accordion@1.0.0 -->
+  <div data-effect="image-accordion" class="image-accordion">
+    <h2 id="gallery-title">Cztery grupy: hamulce, filtry, oleje, zawieszenie. Podpis to nazwa grupy.</h2>
+
+    <ul class="image-accordion__panels" role="list">
+      <li class="image-accordion__panel">
+        <button type="button" class="image-accordion__trigger" aria-expanded="false" aria-controls="panel-hamulce">
+          <h3 id="panel-hamulce-title">Hamulce</h3>
+        </button>
+        <div id="panel-hamulce" role="region" aria-labelledby="panel-hamulce-title" class="image-accordion__content">
+          <p>Hamulce</p>
+        </div>
+      </li>
+      <li class="image-accordion__panel">
+        <button type="button" class="image-accordion__trigger" aria-expanded="false" aria-controls="panel-filtry">
+          <h3 id="panel-filtry-title">Filtry</h3>
+        </button>
+        <div id="panel-filtry" role="region" aria-labelledby="panel-filtry-title" class="image-accordion__content">
+          <p>Filtry</p>
+        </div>
+      </li>
+      <li class="image-accordion__panel">
+        <button type="button" class="image-accordion__trigger" aria-expanded="false" aria-controls="panel-oleje">
+          <h3 id="panel-oleje-title">Oleje</h3>
+        </button>
+        <div id="panel-oleje" role="region" aria-labelledby="panel-oleje-title" class="image-accordion__content">
+          <p>Oleje</p>
+        </div>
+      </li>
+      <li class="image-accordion__panel">
+        <button type="button" class="image-accordion__trigger" aria-expanded="false" aria-controls="panel-zawieszenie">
+          <h3 id="panel-zawieszenie-title">Zawieszenie</h3>
+        </button>
+        <div id="panel-zawieszenie" role="region" aria-labelledby="panel-zawieszenie-title" class="image-accordion__content">
+          <p>Zawieszenie</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+<section id="cta" aria-labelledby="cta-title">
+  <!-- effect:venom-button@1.1.0 -->
+  <div data-effect="venom-button" class="venom-button">
+    <h2 id="cta-title">Zapytaj, której części szukasz. Numer części podaje klient.</h2>
+    <a class="venom-button__control"
+       href="mailto:kontakt@czescisamochodowe.pl?subject=Zapytanie%20o%20cz%C4%99%C5%9B%C4%87&body=Dzie%C5%84%20dobry%2C%0A%0ASzukam%20cz%C4%99%C5%9Bci%20o%20numerze%3A%20%0A%0AMarka%20i%20model%20samochodu%3A%20%0A%0AZ%20pozdrowieniami">
+      Zapytaj o część
+    </a>
+  </div>
+</section>
+<footer class="site-footer">
+  <p>Części samochodowe — zapytania: <a href="mailto:kontakt@czescisamochodowe.pl">kontakt@czescisamochodowe.pl</a></p>
+</footer>
+<script defer>
+(function () {
+  var root = document.querySelector(".image-accordion");
+  if (!root) return;
+  var panels = [].slice.call(root.querySelectorAll(".image-accordion__panel"));
+  var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var narrow = window.matchMedia("(max-width: 767px)");
+  function setOpen(panel, on) {
+    panel.classList.toggle("is-open", on);
+    var button = panel.querySelector(".image-accordion__trigger");
+    if (button) button.setAttribute("aria-expanded", on ? "true" : "false");
+  }
+  function openOne(panel) {
+    panels.forEach(function (item) { setOpen(item, item === panel); });
+  }
+  function openAll() {
+    panels.forEach(function (item) { setOpen(item, true); });
+  }
+  function sync() {
+    if (narrow.matches) openAll();
+    else if (!panels.some(function (item) { return item.classList.contains("is-open"); })) openOne(panels[0]);
+  }
+  panels.forEach(function (panel) {
+    var button = panel.querySelector(".image-accordion__trigger");
+    if (!button) return;
+    button.addEventListener("click", function () { if (!narrow.matches) openOne(panel); });
+    button.addEventListener("focus", function () { if (!narrow.matches) openOne(panel); });
+    panel.addEventListener("mouseenter", function () {
+      if (!narrow.matches && fine.matches) openOne(panel);
+    });
+  });
+  var mail = document.querySelector(".venom-button__control");
+  if (mail) {
+    mail.addEventListener("click", function (event) {
+      var href = mail.getAttribute("href") || "";
+      if (event.defaultPrevented && href.indexOf("mailto:") === 0) window.location.href = href;
+    });
+  }
+  if (narrow.addEventListener) narrow.addEventListener("change", sync);
+  sync();
+})();
+</script>
+</body>
+</html>

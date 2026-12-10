@@ -1,4 +1,5 @@
 import { assetStatusLine, effectiveResolutions, resolutionText } from "./decisions";
+import czesciV3 from "./czesci-v3.md?raw";
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
 import { skillBlock } from "./skills";
@@ -869,6 +870,9 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   const edited = Object.values(edits).some((value) => typeof value === "string" && value.trim().length > 0);
   if (project.combinationOrigin?.id === "scroll-reveal" && !edited) {
     prompt = applyScrollRevealPatch(prompt);
+  }
+  if (project.combinationOrigin?.id === "czesci-samochodowe") {
+    prompt = czesciV3.endsWith("\n") ? czesciV3 : `${czesciV3}\n`;
   }
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];

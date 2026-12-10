@@ -318,7 +318,7 @@ if (!skilledPrompt.includes("# engineVersion: 1.3.0")) throw new Error("engine v
 if (!skilledPrompt.includes("3 times in one second")) throw new Error("motion block should carry the flash ceiling");
 if (!skilledPrompt.includes("(pointer: fine)")) throw new Error("hover motion should be gated to fine pointers");
 
-if (STARTERS.length !== 5) throw new Error("the start screen needs five templates");
+if (STARTERS.length !== 6) throw new Error("the start screen needs six templates");
 const textPage = createProject("from-combination", "text-animation");
 const textDoc = previewDocument(previewModel(textPage));
 if (textDoc.includes("<script")) throw new Error("preview html must not emit a script");
@@ -394,5 +394,22 @@ parts.resolutions = { ...(parts.resolutions ?? {}), "exploded-subject": "brake" 
 const brakeDoc = compose(parts);
 if (brakeDoc.promptHash === beforeChoice) throw new Error("a different alternative should change the hash");
 if (!brakeDoc.prompt.includes("okładzina")) throw new Error("brake alternative should name the Polish layers");
+
+const partsPage = createProject("from-combination", "czesci-samochodowe");
+partsPage.brief.goal = "Cel";
+const partsBuilt = compose(partsPage);
+if (partsBuilt.blocking.length > 0) {
+  throw new Error(`czesci template should stay copyable: ${partsBuilt.blocking.map((item) => item.id).join(", ")}`);
+}
+for (const line of [
+  "kontakt@czescisamochodowe.pl",
+  "Tarcza hamulcowa",
+  "Zero WebGL",
+  "Zero TODO",
+  "# variant: complete",
+  "data-effect=\"exploded-view\"",
+]) {
+  if (!partsBuilt.prompt.includes(line)) throw new Error(`czesci v3 prompt missing: ${line}`);
+}
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

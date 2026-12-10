@@ -928,6 +928,38 @@ export const COMBINATIONS: Combination[] = [
       },
     ],
   },
+  {
+    id: "czesci-samochodowe",
+    version: "3.0.0",
+    name: "Części samochodowe",
+    description: "Sklep części. Statyczny schemat, cztery grupy i mailto. Zero WebGL. Strona: /czesci.html",
+    industry: "Sklep",
+    recommendedFor: "Strona sklepu z częściami. 4 grupy: hamulce, filtry, oleje, zawieszenie. Bez wymyślonych cen, ocen, dostępności.",
+    ambition: "lean",
+    sections: [
+      {
+        type: "hero",
+        group: "main",
+        status: "must-have",
+        content: "Klocki, filtry i zawieszenie. Jedna część, jedno zdjęcie. Bez wymyślonej oceny.",
+        effects: [{ effectId: "exploded-view", intensity: "standard", trigger: "scroll", priority: "must" }],
+      },
+      {
+        type: "gallery",
+        group: "main",
+        status: "must-have",
+        content: "Cztery grupy: hamulce, filtry, oleje, zawieszenie. Podpis to nazwa grupy.",
+        effects: [{ effectId: "image-accordion", intensity: "subtle", trigger: "hover", priority: "must", params: { panels: 4 } }],
+      },
+      {
+        type: "cta",
+        group: "main",
+        status: "must-have",
+        content: "Zapytaj, której części szukasz. Numer części podaje klient.",
+        effects: [{ effectId: "venom-button", intensity: "standard", trigger: "hover", priority: "must", params: { label: "Zapytaj o część" } }],
+      },
+    ],
+  },
 ];
 
 export const STARTERS = [
@@ -936,6 +968,7 @@ export const STARTERS = [
   { id: "scroll-reveal", title: "Scroll" },
   { id: "fluid-portrait", title: "Cząsteczki" },
   { id: "text-animation", title: "Tekst" },
+  { id: "czesci-samochodowe", title: "Części" },
 ] as const;
 
 export function getCombination(id: string): Combination | undefined {
