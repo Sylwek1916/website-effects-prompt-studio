@@ -114,12 +114,28 @@ const CSS = `
   .fx-dither-explosion { background: repeating-conic-gradient(#111 0% 25%, var(--accent) 0% 50%) 0 0 / 12px 12px; }
 `;
 
+const EFFECT_LABEL: Record<string, string> = {
+  "exploded-view": "Widok rozłożony",
+  "before-after-hero": "Porównanie",
+  "liquid-distortion": "Płynne zniekształcenie",
+  "venom-button": "Wezwanie",
+  "spiral-gallery": "Galeria spiralna",
+  "particle-portrait": "Portret z cząstek",
+  "image-accordion": "Akordeon",
+  "ascii-animation": "Napis",
+  "parallax-3d": "Głębia",
+  "dither-explosion": "Rozsypanie",
+};
+
 export function previewDocument(model: PreviewModel): string {
   const sections = model.sections
     .map((section, index) => {
-      const effects = section.effects.map((id) => `<div class="fx fx-${id}" data-effect="${id}"></div>`).join("");
-      return `<section><p class="kicker">${escapeText(section.type)}</p>${index === 0 ? `<h1>${escapeText(section.copy)}</h1>` : `<h2>${escapeText(section.copy)}</h2>`}${effects || `<p class="empty">Ta sekcja nie ma efektu w tym tierze.</p>`}</section>`;
+      const effects = section.effects
+        .map((id) => `<h3>${escapeText(EFFECT_LABEL[id] ?? "Efekt")}</h3><div class="fx fx-${id}" data-effect="${id}"></div>`)
+        .join("");
+      const heading = index === 0 ? `<h1>${escapeText(section.copy)}</h1>` : `<h2>${escapeText(section.copy)}</h2>`;
+      return `<section><p class="kicker">${escapeText(section.type)}</p>${heading}${effects || `<p class="empty">Ta sekcja nie ma efektu w tym tierze.</p>`}</section>`;
     })
     .join("");
-  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${escapeText(model.name)}</title><style>:root{--accent:${model.accent}}${CSS}</style></head><body style="background:${model.background};color:${model.foreground}">${sections || `<p class="empty">Dodaj efekt, żeby zobaczyć podgląd.</p>`}</body></html>`;
+  return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${escapeText(model.name)}</title><style>:root{--accent:${model.accent};--fg:${model.foreground};--bg:${model.background}}${CSS}</style></head><body style="background:${model.background};color:${model.foreground}">${sections || `<p class="empty">Dodaj efekt, żeby zobaczyć podgląd.</p>`}</body></html>`;
 }

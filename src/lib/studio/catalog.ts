@@ -807,6 +807,8 @@ export const COMBINATIONS: Combination[] = [
     industry: "Portfolio",
     recommendedFor: "Świadomie drogi hero. Ambicja maksymalna.",
     ambition: "max",
+    blocked: true,
+    blockedMessage: "Ten szablon wymaga dwóch kontekstów WebGL. Zmień jeden efekt na CSS-only przed eksportem.",
     sections: [
       {
         type: "hero",

@@ -1,5 +1,5 @@
 import { assetStatusLine, effectiveResolutions, resolutionText } from "./decisions";
-import { knownIssuesBlock, validateProject } from "./validate";
+import { exportNotes, validateProject } from "./validate";
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
 import { skillBlock } from "./skills";
@@ -882,10 +882,7 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   if (project.combinationOrigin?.id === "scroll-reveal" && !edited) {
     prompt = applyScrollRevealPatch(prompt);
   }
-  if (project.exportDespiteRisk) {
-    const issues = knownIssuesBlock(validateProject(project).filter((item) => item.weight === "error"));
-    if (issues) prompt += issues;
-  }
+  prompt += exportNotes(validateProject(project), Boolean(project.exportDespiteRisk));
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];
   let issued = prompt;

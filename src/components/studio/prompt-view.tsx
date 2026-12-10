@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Copy, ShieldCheck } from "lucide-react";
 import { compose, derive, diffLines, recommendTier } from "@/lib/studio/engine";
 import { auditPrompt, transferEstimate, validateProject } from "@/lib/studio/validate";
+import { riskWordOk } from "@/lib/studio/wizard";
 import { resolveRecord } from "@/lib/studio/catalog";
 import { TIER_LABEL, VARIANT_LABEL } from "@/lib/studio/labels";
 import { useStudio } from "@/lib/studio/store";
@@ -100,7 +101,7 @@ export function PromptView({ project }: { project: Project }) {
         <div className="flex min-w-0 flex-col gap-3">
           {blocked ? (
             <section className="rounded-2xl border border-accent bg-surface p-4 text-sm">
-              <h2 className="font-medium text-fg">Kopiowanie wstrzymane</h2>
+              <h2 className="font-medium text-fg">Eksport zablokowany</h2>
               <p className="mt-1 text-muted">Najpierw raport walidacji. Przycisk pod spodem nie jest zepsuty. Możesz też świadomie wyeksportować mimo błędów.</p>
               <ul className="mt-3 flex flex-col gap-3">
                 {result.blocking.map((item) => (
@@ -391,8 +392,6 @@ function ValidationPanel({ project }: { project: Project }) {
   const [tab, setTab] = useState<"error" | "warning" | "info">("error");
   const [pasted, setPasted] = useState("");
   const [audited, setAudited] = useState<ReturnType<typeof auditPrompt> | null>(null);
-  const ratio = Math.min(160, Math.round((estimate.total / Math.max(1, estimate.budget)) * 100));
-  const tone = ratio > 100 ? "bg-accent" : ratio > 80 ? "bg-accent/70" : "bg-fg";
   const visible = findings.filter((item) => item.weight === tab);
   return (
     <section className="rounded-2xl border border-line bg-surface p-4">
@@ -405,11 +404,11 @@ function ValidationPanel({ project }: { project: Project }) {
             {estimate.total} / {estimate.budget} KB
           </span>
         </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg">
-          <div className={`h-full ${tone}`} style={{ width: `${Math.min(ratio, 100)}%` }} />
+        <div className="mt-2 h-2 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(estimate.percent, 100)} aria-label="Budżet transferu">
+          <div className={`h-full ${estimate.tone === "red" ? "bg-accent" : estimate.tone === "yellow" ? "bg-accent/70" : "bg-fg"}`} style={{ width: `${Math.min(estimate.percent, 100)}%` }} />
         </div>
         <p className="mt-2 text-xs text-faint">
-          Pliki {estimate.images} KB · JS {estimate.js} KB · HTML {estimate.html} KB · CSS {estimate.css} KB · requesty {estimate.requests}. To nie jest pomiar LCP ani CLS.
+          Pliki {estimate.images} KB · JS {estimate.js} KB · HTML {estimate.html} KB · CSS {estimate.css} KB · razem {estimate.total} KB. Requesty {estimate.requests}. DOM {estimate.domNodes}. LCP {estimate.lcpMs} ms. CLS {estimate.cls}. Szacunek ±30%, nie pomiar.
         </p>
       </div>
       <div className="mt-3 flex gap-2">
@@ -450,12 +449,38 @@ function ValidationPanel({ project }: { project: Project }) {
   );
 }
 
-function RiskExport({ project, blocked, onChange }: { project: Project; blocked: boolean; onChange: (value: boolean) => void }) {
-  if (!blocked && !project.exportDespiteRisk) return null;
+function RiskExport({ blocked, onChange }: { project: Project; blocked: boolean; onChange: (value: boolean) => void }) {
+  const [box, setBox] = useState(false);
+  const [word, setWord] = useState("");
+  if (!blocked) return null;
+  const allow = (checked: boolean, phrase: string) => onChange(checked && riskWordOk(phrase));
   return (
-    <label className="flex min-h-11 items-center gap-2 text-sm text-fg">
-      <input type="checkbox" checked={Boolean(project.exportDespiteRisk)} onChange={(event) => onChange(event.target.checked)} />
-      Rozumiem ryzyko. Eksport dopisze sekcję KNOWN ISSUES.
-    </label>
+    <fieldset className="rounded-2xl border border-line p-4">
+      <legend className="px-1 text-sm font-medium text-fg">Eksport mimo błędów</legend>
+      <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-fg">
+        <input
+          type="checkbox"
+          checked={box}
+          onChange={(event) => {
+            setBox(event.target.checked);
+            allow(event.target.checked, word);
+          }}
+        />
+        Rozumiem ryzyko
+      </label>
+      <label className="mt-2 flex flex-col gap-2 text-sm text-fg">
+        Wpisz RYZYKO
+        <input
+          className="min-h-11 rounded-lg border border-line bg-bg px-3"
+          value={word}
+          autoComplete="off"
+          onChange={(event) => {
+            setWord(event.target.value);
+            allow(box, event.target.value);
+          }}
+        />
+      </label>
+      <p className="mt-2 text-sm text-muted">Przycisk kopiowania zostaje wyłączony, dopóki hasło nie brzmi dokładnie RYZYKO. Wtedy prompt dostaje sekcję KNOWN ISSUES.</p>
+    </fieldset>
   );
 }

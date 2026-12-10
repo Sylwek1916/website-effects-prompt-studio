@@ -1,9 +1,10 @@
 import { sha256 } from "./sha256";
 import { applyMigration, checkFeedback, compose, diffLines, migrationProposal, pickHost, recommendTier } from "./engine";
 import { createMigrationSample, createProject, parseProject } from "./factory";
-import { resolveRecord, STARTERS } from "./catalog";
+import { resolveRecord, STARTERS, COMBINATIONS } from "./catalog";
 import { previewDocument, previewModel, sanitizePreview, decodeShare, encodeShare } from "./preview";
-import { auditPrompt } from "./validate";
+import { auditPrompt, transferEstimate } from "./validate";
+import { packWizard, riskWordOk, unpackWizard } from "./wizard";
 
 const abc = sha256("abc");
 if (abc !== "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") {
@@ -450,6 +451,42 @@ spacing: 8px grid
 const audited = auditPrompt(v1);
 for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-ASSET-01", "V-COPY-01", "V-COPY-02", "V-I18N-01", "V-A11Y-01", "V-MOTION-01", "V-TOKEN-01"]) {
   if (!audited.some((item) => item.id === id)) throw new Error(`audit missed ${id}`);
+}
+
+const stress = createProject("from-combination", "product-reveal");
+stress.brief.goal = "Cel";
+stress.sections[0].content = `${stress.sections[0].content} Part 1 placeholder`;
+const stressDoc = compose(stress);
+for (const id of ["V-WEBGL-01", "V-BUDGET-01", "V-COPY-01", "V-ASSET-01", "V-I18N-01", "V-A11Y-01"]) {
+  if (!stressDoc.blocking.some((item) => item.id === id)) {
+    throw new Error(`stress export should block on ${id}`);
+  }
+}
+const estimate = transferEstimate(stress);
+if (estimate.total < 1350 || estimate.tone !== "red") {
+  throw new Error(`transfer of ${estimate.total} KB should be red above 1350`);
+}
+const hashes = Array.from({ length: 10 }, () => compose(stress).promptHash);
+if (new Set(hashes).size !== 1) throw new Error("ten identical exports must share one hash");
+const particles = COMBINATIONS.find((combo) => combo.id === "fluid-portrait");
+if (!particles?.blocked || !particles.blockedMessage?.includes("dwóch kontekstów WebGL")) {
+  throw new Error("the particles template must stay blocked");
+}
+const particlePage = createProject("from-combination", "fluid-portrait");
+particlePage.brief.goal = "Cel";
+if (!compose(particlePage).blocking.some((item) => item.id === "V-WEBGL-01")) {
+  throw new Error("particles must block on two WebGL contexts");
+}
+if (!riskWordOk("RYZYKO") || riskWordOk("ryzyko") || riskWordOk("RYZYKO ")) throw new Error("only the exact word RYZYKO unlocks export");
+const packed = unpackWizard(packWizard(stress, "prompt"));
+packed.view = "structure";
+const restored = unpackWizard(JSON.stringify(packed));
+if (restored.view !== "structure" || restored.goal !== "Cel" || restored.sections[0]?.content !== stress.sections[0].content) {
+  throw new Error("going back to an earlier step must keep the entered copy");
+}
+const framed = previewDocument(previewModel(stress));
+if (!framed.includes('lang="pl"') || !framed.includes("<h1>") || !framed.includes("<h2>") || !framed.includes("<h3>")) {
+  throw new Error("preview must keep Polish language and heading order");
 }
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

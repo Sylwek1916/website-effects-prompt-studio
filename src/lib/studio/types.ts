@@ -144,6 +144,8 @@ export type Combination = {
   recommendedFor: string;
   ambition: Ambition;
   sections: CombinationSection[];
+  blocked?: boolean;
+  blockedMessage?: string;
 };
 
 export type DesignTokens = {

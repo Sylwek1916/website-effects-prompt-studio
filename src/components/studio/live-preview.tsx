@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { encodeShare, previewDocument, previewModel } from "@/lib/studio/preview";
+import { validateProject } from "@/lib/studio/validate";
 import { useStudio } from "@/lib/studio/store";
 import type { Project } from "@/lib/studio/types";
 import { Btn } from "./ui";
@@ -33,6 +34,11 @@ export function LivePreview({ project }: { project: Project }) {
   }, [model, ready]);
 
   const download = () => {
+    const errors = validateProject(project).filter((item) => item.weight === "error");
+    if (errors.length > 0 && !project.exportDespiteRisk) {
+      useStudio.getState().setToast("Pobranie HTML jest zablokowane. Najpierw usuń błędy albo wpisz RYZYKO.");
+      return;
+    }
     const blob = new Blob([previewDocument(model)], { type: "text/html" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");

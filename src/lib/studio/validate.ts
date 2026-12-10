@@ -29,23 +29,67 @@ function declaresWebGL(record: { tech: string[]; skill: { stack: string } }) {
   return record.tech.includes("webgl") || record.tech.includes("threejs") || /webgl/i.test(record.skill.stack);
 }
 
-export function transferEstimate(project: Project) {
+export type BudgetEstimate = {
+  images: number;
+  js: number;
+  html: number;
+  css: number;
+  total: number;
+  budget: number;
+  percent: number;
+  requests: number;
+  domNodes: number;
+  lcpMs: number;
+  cls: number;
+  tone: "green" | "yellow" | "red";
+};
+
+function jsFor(record: { tech: string[] }) {
+  if (record.tech.includes("threejs")) return 150;
+  if (record.tech.includes("webgl")) return 60;
+  if (record.tech.every((tech) => tech === "css" || tech === "svg")) return 0;
+  return 2;
+}
+
+export function budgetTone(percent: number): BudgetEstimate["tone"] {
+  if (percent > 100) return "red";
+  if (percent >= 80) return "yellow";
+  return "green";
+}
+
+export function transferEstimate(project: Project): BudgetEstimate {
   const live = rows(project);
   let images = 0;
+  let imageCount = 0;
   for (const row of live) {
     const panels = Number(row.effect.params.panels);
     const count = row.record.id === "image-accordion" && Number.isFinite(panels) && panels > 0 ? panels : row.record.id === "image-accordion" ? 4 : 1;
-    for (const asset of row.record.assetRequirements) images += asset.maxSizeKB * (row.record.id === "image-accordion" ? count : 1);
+    for (const asset of row.record.assetRequirements) {
+      const copies = row.record.id === "image-accordion" ? count : 1;
+      images += asset.maxSizeKB * copies;
+      imageCount += copies;
+    }
   }
-  const techs = new Set(live.flatMap((row) => row.record.tech));
-  let js = 16;
-  if (techs.has("threejs")) js += 110;
-  else if (techs.has("webgl")) js += 28;
+  const js = live.reduce((sum, row) => sum + jsFor(row.record), 0);
   const html = 14;
   const css = 4;
   const budget = project.globalConstraints.performanceBudget.maxTotalTransferKB;
   const total = images + js + html + css;
-  return { images, js, html, css, total, budget, requests: live.length + (techs.has("threejs") ? 2 : 1) };
+  const percent = Math.round((total / Math.max(1, budget)) * 100);
+  return {
+    images,
+    js,
+    html,
+    css,
+    total,
+    budget,
+    percent,
+    requests: imageCount + 3,
+    domNodes: 120 + 40 * live.length,
+    lcpMs: Math.round(images * 0.8 + 400),
+    cls: Number((0.02 + 0.01 * imageCount).toFixed(2)),
+    tone: budgetTone(percent),
+  };
 }
 
 export function validateProject(project: Project): Finding[] {
@@ -63,7 +107,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "Efekty",
       message: `Więcej niż jeden efekt chce WebGL: ${webgl.map((row) => row.record.name).join(", ")}.`,
-      suggestion: "Zostaw jeden kontekst albo zamień drugi efekt na CSS. Wybór jest w limitach.",
+      suggestion: "Dozwolony jest tylko jeden kontekst. Zmień pozostałe na CSS-only lub usuń.",
     });
   }
   const cssOnly = live.some((row) => row.record.tech.every((tech) => tech === "css" || tech === "svg"));
@@ -78,13 +122,13 @@ export function validateProject(project: Project): Finding[] {
     });
   }
   const estimate = transferEstimate(project);
-  if (estimate.images + estimate.js > estimate.budget && !picked(project, "transfer")) {
+  if (estimate.total > estimate.budget && !picked(project, "transfer")) {
     push({
       id: "V-BUDGET-01",
       weight: "error",
       section: "Budżet",
-      message: `Suma plików i JS to około ${estimate.images + estimate.js} KB, a próg transferu to ${estimate.budget} KB.`,
-      suggestion: "Obetnij pliki, podnieś próg albo zostaw po jednym kadrze. Wybór jest w limitach.",
+      message: `Suma transferu to około ${estimate.total} KB, a próg to ${estimate.budget} KB.`,
+      suggestion: `Przekroczono budżet transferu o ${estimate.total - estimate.budget} KB. Zmniejsz assety lub usuń efekt.`,
     });
   }
   if (estimate.js > project.globalConstraints.performanceBudget.maxJSBundleKB && !picked(project, "js-budget")) {
@@ -93,7 +137,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "warning",
       section: "Budżet",
       message: `Szacunek JS to ${estimate.js} KB, a próg to ${project.globalConstraints.performanceBudget.maxJSBundleKB} KB.`,
-      suggestion: "Nie dołączaj całej paczki albo podnieś próg świadomie.",
+      suggestion: `Estymata JS przekracza budżet o ${Math.max(0, estimate.js - project.globalConstraints.performanceBudget.maxJSBundleKB)} KB.`,
     });
   }
   const needsFile = live.some((row) => row.record.assetRequirements.length > 0);
@@ -103,17 +147,26 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "Assety",
       message: "Efekt chce pliku, a checklisty nikt nie potwierdził i nie wybrano fallbacku.",
-      suggestion: "Wybierz placeholder, CSS albo zatrzymaj budowę do czasu pliku.",
+      suggestion: "Dla tego efektu nie ma assetów. Wybierz fallback: inline-svg, css-only lub static-image.",
     });
   }
   const wantsStill = live.some((row) => row.record.fallbackStrategy.reducedMotion === "static-image" || row.record.fallbackStrategy.noWebGL === "static-image");
-  if (wantsStill && !project.assetAck.checklist && picked(project, "assets") !== "placeholder" && picked(project, "assets") !== "css-only") {
+  const assetChoice = picked(project, "assets");
+  if (wantsStill && !project.assetAck.checklist && assetChoice !== "placeholder" && assetChoice !== "css-only") {
     push({
       id: "V-ASSET-02",
       weight: "error",
       section: "Assety",
-      message: "Fallback to statyczny obraz, a nie ma pliku ani inline SVG.",
-      suggestion: "Wybierz placeholder z tokenów albo odmów plików binarnych.",
+      message: "Fallback static-image nie ma pliku ani inline SVG.",
+      suggestion: "Fallback static-image wymaga pliku lub inline SVG.",
+    });
+  } else if (assetChoice === "placeholder" || assetChoice === "css-only") {
+    push({
+      id: "V-ASSET-02",
+      weight: "warning",
+      section: "Assety",
+      message: "Zamiast pliku jest placeholder albo sam CSS.",
+      suggestion: "Eksport dopisze sekcję ASSET WARNINGS. To nie blokuje kopiowania.",
     });
   }
   const asksContact = live.some((row) => row.section.type === "cta" || row.section.type === "contact" || row.record.id === "venom-button");
@@ -125,7 +178,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "CTA",
       message: "Wezwanie nie ma celu: brak mailto, telefonu, formularza albo linku.",
-      suggestion: "Wybierz jeden cel w limitach. Adresu kreator nie wymyśli.",
+      suggestion: "CTA nie ma celu. Podaj e-mail, URL lub telefon.",
     });
   }
   if (contact === "mailto" && !email) {
@@ -143,7 +196,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "Hero",
       message: "Widok rozkładany nie ma przedmiotu ani listy warstw.",
-      suggestion: "Wybierz przedmiot w limitach albo zrezygnuj z modelu 3D.",
+      suggestion: "Podaj, co ma być rozłożone (np. klocki hamulcowe).",
     });
   }
   if (/Part \d/.test(copy)) {
@@ -152,16 +205,16 @@ export function validateProject(project: Project): Finding[] {
       weight: "warning",
       section: "Hero",
       message: "W treści są angielskie placeholdery Part 1 / Part 2.",
-      suggestion: "Wpisz polskie nazwy warstw.",
+      suggestion: "Podaj nazwy po polsku.",
     });
   }
-  if (project.brief.pageLanguage !== "en" && /Part \d|Lorem|TODO|example\.com/i.test(`${copy}\n${project.brief.goal}`)) {
+  if (project.brief.pageLanguage !== "en" && /part\s+\d+|lorem|\bTODO\b|example\.com|\bplaceholder\b/i.test(`${copy}\n${project.brief.goal}`)) {
     push({
       id: "V-I18N-01",
       weight: "error",
       section: "Język",
-      message: "Język strony nie jest angielski, a w tekście jest Lorem, Part, TODO albo example.com.",
-      suggestion: "Usuń placeholder albo ustaw język en.",
+      message: "Język strony nie jest angielski, a w tekście jest Lorem, Part, TODO, example.com albo placeholder.",
+      suggestion: "Zamień placeholdery na tekst w języku strony.",
     });
   }
   const strict = project.globalConstraints.accessibilityBaseline.tier === "strict";
@@ -172,7 +225,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "Dostępność",
       message: "Efekt może obniżyć kontrast, a baseline jest strict.",
-      suggestion: "Wybierz tekst na scrim albo tekst obok efektu.",
+      suggestion: "Baseline strict nie pozwala na may-reduce. Podaj kontrast lub zmień baseline.",
     });
   }
   if (live.some((row) => row.record.a11y.keyboardNav !== "required" || row.record.a11y.focusManagement !== "preserve")) {
@@ -181,7 +234,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "warning",
       section: "Dostępność",
       message: "Któryś efekt nie wymaga klawiatury albo nie zachowuje focusu.",
-      suggestion: "Zostaw go tylko, gdy prompt mówi, że ruch jest dekoracją.",
+      suggestion: "Efekty interaktywne powinny mieć keyboard: required.",
     });
   }
   if (live.some((row) => !row.record.a11y.prefersReducedMotion)) {
@@ -190,7 +243,7 @@ export function validateProject(project: Project): Finding[] {
       weight: "error",
       section: "Ruch",
       message: "Efekt ruchu nie ma polityki reduced-motion.",
-      suggestion: "Dopisz fallback statyczny albo zdejmij efekt.",
+      suggestion: "Każdy efekt ruchu musi mieć politykę reduced-motion.",
     });
   }
   if (live.some((row) => row.record.id === "exploded-view") && !picked(project, "explode-motion")) {
@@ -208,16 +261,30 @@ export function validateProject(project: Project): Finding[] {
       weight: "warning",
       section: "Tokeny",
       message: "Brakuje jawnej bazy pisma, skali odstępów albo stylu focus.",
-      suggestion: "Wybierz zestaw 16 px albo 18 px w limitach.",
+      suggestion: "Uzupełnij tokeny: font-base, type-scale, spacing, focus.",
     });
   }
-  return findings;
+  const rank = { error: 0, warning: 1, info: 2 } as const;
+  return findings.sort((a, b) => rank[a.weight] - rank[b.weight] || a.id.localeCompare(b.id));
 }
 
 export function knownIssuesBlock(findings: Finding[]) {
   if (findings.length === 0) return "";
   const lines = findings.map((item) => `- ${item.id} (${item.weight}) ${item.section}: ${item.message} Naprawa: ${item.suggestion}`);
-  return `\n## KNOWN ISSUES\nEksport mimo błędów. Użytkownik zaznaczył, że zna ryzyko.\n${lines.join("\n")}\n`;
+  return `\n## KNOWN ISSUES\nEksport mimo błędów. Użytkownik wpisał RYZYKO.\n${lines.join("\n")}\n`;
+}
+
+export function exportNotes(findings: Finding[], despite: boolean) {
+  const errors = findings.filter((item) => item.weight === "error");
+  if (errors.length > 0 && !despite) return "";
+  const warnings = findings.filter((item) => item.weight === "warning" && item.id !== "V-ASSET-02");
+  const assets = findings.filter((item) => item.id === "V-ASSET-02" && item.weight === "warning");
+  const line = (item: Finding) => `- ${item.id}: ${item.message}`;
+  let text = "";
+  if (despite && errors.length > 0) text += knownIssuesBlock(errors);
+  if (warnings.length > 0) text += `\n## WARNINGS\n${warnings.map(line).join("\n")}\n`;
+  if (assets.length > 0) text += `\n## ASSET WARNINGS\n${assets.map(line).join("\n")}\n`;
+  return text;
 }
 
 /** Scans a pasted prompt. Tuned so the original car-parts prompt trips the codes from that session. */

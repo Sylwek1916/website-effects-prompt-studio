@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { pinnedVersion, resolveRecord } from "./catalog";
 import { applyMigration, dropOrphanSelections, pickHost } from "./engine";
 import { cloneAsVariant, createMigrationSample, createProject, nowIso, parseProject, uid } from "./factory";
+import { rememberWizard } from "./wizard";
 import type { ComposeResult } from "./engine";
 import type {
   Brief,
@@ -158,6 +159,7 @@ export const useStudio = create<StudioState>()(
           future: [],
           projects: get().projects.map((project) => (project.id === id ? next : project)),
         });
+        rememberWizard(next, get().view);
       };
 
       return {
@@ -169,7 +171,11 @@ export const useStudio = create<StudioState>()(
         future: [],
         favorites: [],
         setToast: (toast) => set({ toast }),
-        setView: (view) => set({ view }),
+        setView: (view) => {
+          const current = get().projects.find((project) => project.id === get().activeId) ?? null;
+          rememberWizard(current, view);
+          set({ view });
+        },
         create: (mode, combinationId) => {
           const project = createProject(mode, combinationId);
           set({ projects: [project, ...get().projects], activeId: project.id, view: "brief", past: [] });
