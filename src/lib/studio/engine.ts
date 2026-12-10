@@ -877,7 +877,8 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
   const tokenEstimate = Math.ceil(prompt.length / 4);
   const tokenLimit = MODEL_TOKEN_LIMIT[project.brief.targetModel];
   let issued = prompt;
-  if (tokenEstimate > tokenLimit) {
+  const lockedComplete = project.combinationOrigin?.id === "czesci-samochodowe";
+  if (tokenEstimate > tokenLimit && !lockedComplete) {
     diagnostics.push({
       id: "soft:length",
       severity: "soft",
