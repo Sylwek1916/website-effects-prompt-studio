@@ -106,6 +106,7 @@ function blankProject(mode: Mode, name: string): Project {
     softAccepted: {},
     assetAck: {},
     yankedAccepted: {},
+    resolutions: {},
     appendixNiceToHave: false,
     tier: 1,
     variant: "standard",

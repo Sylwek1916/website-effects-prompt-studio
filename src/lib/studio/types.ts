@@ -1,5 +1,5 @@
 export const SCHEMA_VERSION = "1.0";
-export const ENGINE_VERSION = "1.2.0";
+export const ENGINE_VERSION = "1.3.0";
 export const CATALOG_VERSION = 2;
 /** The engine does not sample anything. Seed stays 0 so the determinism tuple is explicit. */
 export const SEED = 0;
@@ -262,6 +262,8 @@ export type Project = {
   softAccepted: Record<string, string>;
   assetAck: Record<string, boolean>;
   yankedAccepted: Record<string, string>;
+  /** Chosen alternative for each prompt gap. Missing id means the first alternative. */
+  resolutions?: Record<string, string>;
   appendixNiceToHave: boolean;
   tier: Tier;
   variant: VariantId;

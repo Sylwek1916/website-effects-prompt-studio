@@ -15,6 +15,7 @@ import {
   STACK_OPTIONS,
   TRIGGER_LABEL,
 } from "@/lib/studio/labels";
+import { applicableDecisions, choiceId } from "@/lib/studio/decisions";
 import { useStudio } from "@/lib/studio/store";
 import type { Cost, DoNotCategory, Intensity, Project, SectionType } from "@/lib/studio/types";
 import { Check, GripVertical, Home, Image as ImageIcon, Layers, Mail, Plus, User, X } from "lucide-react";
@@ -806,6 +807,42 @@ export function StructureView({ project }: { project: Project }) {
   );
 }
 
+export function Resolutions({ project }: { project: Project }) {
+  const setResolution = useStudio((state) => state.setResolution);
+  const decisions = useMemo(() => applicableDecisions(project), [project]);
+  if (decisions.length === 0) return null;
+  return (
+    <section className="rounded-xl border border-line bg-surface p-4">
+      <h2 className="font-medium">Braki do wyboru</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted">
+        Każdy punkt ma alternatywy. Wybrana wchodzi do promptu i wygrywa ze sprzeczną linijką szablonu. Nic nie jest dopisywane jako fakt, którego nie wybrano.
+      </p>
+      <div className="mt-4 flex flex-col gap-5">
+        {decisions.map((decision) => {
+          const selected = choiceId(project, decision);
+          return (
+            <fieldset key={decision.id} className="flex flex-col gap-2">
+              <legend className="text-sm font-medium text-fg">{decision.title}</legend>
+              <p className="text-sm text-muted">{decision.why}</p>
+              {decision.options.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  aria-pressed={selected === option.id}
+                  className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm ${selected === option.id ? "border-accent bg-accent/10 text-fg" : "border-line text-muted"}`}
+                  onClick={() => setResolution(decision.id, option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </fieldset>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function ConstraintsView({ project }: { project: Project }) {
   const patchTokens = useStudio((state) => state.patchTokens);
   const patchBudget = useStudio((state) => state.patchBudget);
@@ -829,6 +866,7 @@ export function ConstraintsView({ project }: { project: Project }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <PageHead kicker="Limity" title="Limity i tokeny" lede="Baseline dostępności jest włączony. Da się go zaostrzyć, nie wyłączyć." />
+      <Resolutions project={project} />
       <section className="rounded-xl border border-line bg-surface p-4">
         <h2 className="font-medium">Design tokens</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

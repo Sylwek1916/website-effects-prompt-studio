@@ -1,3 +1,4 @@
+import { assetStatusLine, effectiveResolutions, resolutionText } from "./decisions";
 import { MIGRATION_NOTES, activeCatalog, pinnedVersion, resolveRecord, SNAPSHOTS } from "./catalog";
 import { SECTION_LABEL } from "./labels";
 import { skillBlock } from "./skills";
@@ -647,6 +648,7 @@ function buildSnapshot(project: Project, tier: Tier, variant: VariantId, main: S
     softAccepted: project.softAccepted,
     assetAck: project.assetAck,
     yankedAccepted: project.yankedAccepted,
+    resolutions: effectiveResolutions(project),
     blockEdits: edits,
     effectVersions: versions,
   };
@@ -811,7 +813,7 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
     ? assets
         .map(
           (asset) =>
-            `- ${asset.effectName} (${asset.effectId}): ${asset.kind}, ${asset.format}, ${asset.dimensions}, max ${asset.maxSizeKB} KB. ${asset.notes} Status: ${asset.acked ? "user confirmed the checklist" : "NOT YET PROVIDED"}.`,
+            `- ${asset.effectName} (${asset.effectId}): ${asset.kind}, ${asset.format}, ${asset.dimensions}, max ${asset.maxSizeKB} KB. ${asset.notes} Status: ${assetStatusLine(project, asset.acked)}.`,
         )
         .join("\n")
     : "No binary assets required by the surviving effects.";
@@ -840,6 +842,9 @@ export function compose(project: Project, opts?: { tier?: Tier; variant?: Varian
         : "Unacknowledged soft warnings: none.",
     ].join("\n");
   }
+
+  const resolved = resolutionText(project);
+  if (resolved) generated.constraints += `\n### resolutions\n${resolved}`;
 
   const blocks: PromptBlock[] = BLOCK_ORDER.map((id) => {
     const edited = edits[id];
@@ -1078,7 +1083,7 @@ export function checkFeedback(code: string, result: ComposeResult, manual: Recor
 export function diffLines(a: string, b: string): DiffLine[] {
   const left = a.split("\n");
   const right = b.split("\n");
-  if (left.length * right.length > 50000) {
+  if (left.length * right.length > 400000) {
     return [{ op: "eq", text: "Diff skrócony: bloki są za długie, porównaj je obok siebie." }];
   }
   const dp: number[][] = Array.from({ length: left.length + 1 }, () => Array(right.length + 1).fill(0));

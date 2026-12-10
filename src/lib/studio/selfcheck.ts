@@ -314,7 +314,7 @@ skilled.sections[1].effects = [
 const skilledPrompt = compose(skilled).prompt;
 if (!skilledPrompt.includes("open-3d-skills")) throw new Error("exploded view must cite its skill");
 if (!skilledPrompt.includes("Do not add Lenis")) throw new Error("spiral skill must refuse Lenis");
-if (!skilledPrompt.includes("# engineVersion: 1.2.0")) throw new Error("engine version should record the skill contract");
+if (!skilledPrompt.includes("# engineVersion: 1.3.0")) throw new Error("engine version should record the skill contract");
 if (!skilledPrompt.includes("3 times in one second")) throw new Error("motion block should carry the flash ceiling");
 if (!skilledPrompt.includes("(pointer: fine)")) throw new Error("hover motion should be gated to fine pointers");
 
@@ -379,5 +379,20 @@ if (scrollPrompt.includes("Milisekundy nie są budżetem kontraktowym.")) throw 
 if (scrollPrompt.includes("NOT YET PROVIDED")) throw new Error("missing assets should say missing");
 const acs = scrollPrompt.match(/id: AC-\d+/g) ?? [];
 if (acs.length !== 16) throw new Error(`scroll reveal needs 16 acceptance checks, got ${acs.length}`);
+
+const parts = createProject("from-combination", "product-reveal");
+parts.brief.goal = "Cel";
+const partsDoc = compose(parts);
+if (partsDoc.blocking.length > 0) throw new Error(`product reveal with resolutions should stay copyable`);
+if (!partsDoc.prompt.includes("### resolutions")) throw new Error("prompt should include the chosen resolutions");
+if (!partsDoc.prompt.includes("creates no WebGL context")) throw new Error("two WebGL claims should resolve to one context");
+if (!partsDoc.prompt.includes('data-placeholder="true"')) throw new Error("missing assets should name a placeholder");
+if (!partsDoc.prompt.includes("Never use Part 1")) throw new Error("exploded labels should stay Polish");
+if (partsDoc.prompt.includes("NOT YET PROVIDED")) throw new Error("asset status should follow the resolution");
+const beforeChoice = partsDoc.promptHash;
+parts.resolutions = { ...(parts.resolutions ?? {}), "exploded-subject": "brake" };
+const brakeDoc = compose(parts);
+if (brakeDoc.promptHash === beforeChoice) throw new Error("a different alternative should change the hash");
+if (!brakeDoc.prompt.includes("okładzina")) throw new Error("brake alternative should name the Polish layers");
 
 console.log("selfcheck ok", first.promptHash.slice(0, 12));

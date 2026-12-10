@@ -78,6 +78,7 @@ type StudioState = {
   acceptSoft: (id: string) => void;
   acceptYanked: (effectId: string) => void;
   ackAssets: () => void;
+  setResolution: (id: string, optionId: string) => void;
   setAppendix: (value: boolean) => void;
   setTier: (tier: Tier) => void;
   setVariant: (variant: VariantId) => void;
@@ -118,6 +119,7 @@ function textTweak(before: Project, after: Project): boolean {
       softAccepted: project.softAccepted,
       yankedAccepted: project.yankedAccepted,
       assetAck: project.assetAck,
+      resolutions: project.resolutions ?? {},
       blockEdits: project.blockEdits,
       appendixNiceToHave: project.appendixNiceToHave,
     });
@@ -536,6 +538,8 @@ export const useStudio = create<StudioState>()(
         acceptYanked: (effectId) =>
           edit((project) => ({ ...project, yankedAccepted: { ...project.yankedAccepted, [effectId]: nowIso() } })),
         ackAssets: () => edit((project) => ({ ...project, assetAck: { ...project.assetAck, checklist: true } })),
+        setResolution: (id, optionId) =>
+          edit((project) => ({ ...project, resolutions: { ...(project.resolutions ?? {}), [id]: optionId } })),
         setAppendix: (value) => edit((project) => ({ ...project, appendixNiceToHave: value })),
         setTier: (tier) => edit((project) => ({ ...project, tier })),
         setVariant: (variant) => edit((project) => ({ ...project, variant })),
